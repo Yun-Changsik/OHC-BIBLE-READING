@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OHC 성경읽기</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Malgun Gothic', -apple-system, sans-serif; }
+    body { background-color: #f8fafc; color: #0f172a; display: flex; flex-direction: column; height: 100vh; }
+    
+    header { background-color: #1e3a8a; color: white; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 21px; font-weight: bold; }
+    .user-btn { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: white; padding: 5px 12px; border-radius: 20px; font-size: 14px; cursor: pointer; }
+
+    .part-tabs { display: flex; background: white; border-bottom: 2px solid #e2e8f0; position: sticky; top: 0; z-index: 10; }
+    .part-btn {
+      flex: 1; padding: 14px 4px; border: none; background: white; font-size: 18px; font-weight: bold;
+      color: #64748b; cursor: pointer; border-bottom: 4px solid transparent;
+    }
+    .part-btn.active { color: #1e3a8a; border-bottom-color: #1e3a8a; background: #eff6ff; }
+
+    main { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 190px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .title-text { font-size: 26px; font-weight: bold; color: #1e3a8a; margin-bottom: 14px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
+    .bible-text { font-size: 23px; line-height: 1.8; color: #1e293b; white-space: pre-line; margin-bottom: 24px; }
+
+    .record-dock {
+      position: fixed; bottom: 76px; left: 0; width: 100%; background: white;
+      padding: 12px 16px; border-top: 1px solid #cbd5e1; box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+    .timer-bar { text-align: center; font-size: 18px; font-weight: bold; color: #dc2626; margin-bottom: 8px; display: none; }
+    .btn-row { display: flex; gap: 10px; }
+    .btn-record {
+      flex: 2; height: 64px; border: none; border-radius: 14px;
+      background-color: #1e3a8a; color: white; font-size: 21px; font-weight: bold; cursor: pointer;
+    }
+    .btn-record.recording { background-color: #dc2626; }
+    .btn-pause {
+      flex: 1; height: 64px; border: 2px solid #1e3a8a; border-radius: 14px;
+      background: white; color: #1e3a8a; font-size: 19px; font-weight: bold; cursor: pointer; display: none;
+    }
+
+    .card { background: white; border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .card-name { font-size: 20px; font-weight: bold; margin-bottom: 4px; }
+    .card-sub { font-size: 15px; color: #475569; }
+    .btn-amen { padding: 8px 14px; font-size: 17px; font-weight: bold; border-radius: 10px; background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; cursor: pointer; }
+
+    .member-card { background: white; border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    .member-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .badge-perfect { background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 12px; font-size: 14px; font-weight: bold; margin-left: 6px; }
+    .progress-bg { width: 100%; height: 12px; background: #e2e8f0; border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
+    .progress-fill { height: 100%; background: #16a34a; }
+    
+    .grid-365 { display: grid; grid-template-columns: repeat(25, 1fr); gap: 3px; margin-top: 10px; }
+    .day-cell { aspect-ratio: 1; background: #e2e8f0; border-radius: 2px; }
+    .day-cell.done { background: #16a34a; }
+    .day-cell.missed { background: #fca5a5; }
+
+    nav {
+      position: fixed; bottom: 0; width: 100%; height: 76px; background: white;
+      border-top: 1px solid #cbd5e1; display: flex; justify-content: space-around; align-items: center; z-index: 20;
+    }
+    .nav-item { flex: 1; text-align: center; cursor: pointer; padding: 8px 0; color: #64748b; }
+    .nav-item.active { color: #1e3a8a; font-weight: bold; }
+    .nav-icon { font-size: 24px; display: block; margin-bottom: 2px; }
+    .nav-label { font-size: 15px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>OHC 성경읽기</h1>
+      <div style="font-size: 13px; opacity: 0.9;" id="day-indicator">1일차 (1월 1일)</div>
+    </div>
+    <button class="user-btn" id="user-name-btn" onclick="changeUserName()">👤 이름 설정</button>
+  </header>
+
+  <div id="tab-0" class="tab-content active" style="display:flex; flex-direction:column; height:100%;">
+    <div class="part-tabs">
+      <button class="part-btn active" onclick="selectPart(0, this)">1. 구약</button>
+      <button class="part-btn" onclick="selectPart(1, this)">2. 신약</button>
+      <button class="part-btn" onclick="selectPart(2, this)">3. 시편</button>
+    </div>
+
+    <main id="bible-scroll-area">
+      <div style="margin-bottom: 12px; display: flex; gap: 8px; align-items: center;">
+        <span style="font-size: 14px; color: #64748b;">일차 선택:</span>
+        <button onclick="changeDay(-1)" style="padding:4px 10px;">◀ 이전</button>
+        <button onclick="changeDay(1)" style="padding:4px 10px;">다음 ▶</button>
+      </div>
+
+      <div class="title-text" id="passage-title">창세기 1~2장</div>
+      <div class="bible-text" id="passage-body">성경 본문을 불러오는 중입니다...</div>
+    </main>
+
+    <div class="record-dock">
+      <div class="timer-bar" id="timer-display">🔴 녹음 중: 00:00 (구약·신약·시편 전체)</div>
+      <div class="btn-row">
+        <button id="pause-btn" class="btn-pause" onclick="togglePause()">⏸ 잠깐 멈춤</button>
+        <button id="record-btn" class="btn-record" onclick="toggleRecord()">🎙 3파트 전체 녹음 시작</button>
+      </div>
+      <div id="upload-status" style="display:none; text-align:center; font-size:17px; font-weight:bold; color:#16a34a; margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <div id="tab-1" class="tab-content">
+    <main style="padding-bottom: 100px;">
+      <h2 style="font-size: 22px; margin-bottom: 16px;">우리 교회 말씀 나눔방 (실시간)</h2>
+      <div id="sharing-list">불러오는 중...</div>
+    </main>
+  </div>
+
+  <div id="tab-2" class="tab-content">
+    <main style="padding-bottom: 100px;">
+      <h2 style="font-size: 22px; margin-bottom: 6px;">2027년 365일 실시간 완독 현황</h2>
+      <p style="font-size: 15px; color: #64748b; margin-bottom: 16px;">초록색: 완료 / 빨간색: 미완료 / 회색: 예정일 (365칸 전체)</p>
+      <div id="status-list"></div>
+    </main>
+  </div>
+
+  <nav>
+    <div class="nav-item active" onclick="switchTab(0, this)">
+      <span class="nav-icon">📖</span>
+      <span class="nav-label">오늘의 말씀</span>
+    </div>
+    <div class="nav-item" onclick="switchTab(1, this)">
+      <span class="nav-icon">🎧</span>
+      <span class="nav-label">나눔방</span>
+    </div>
+    <div class="nav-item" onclick="switchTab(2, this)">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">365일 현황</span>
+    </div>
+  </nav>
+
+  <!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+
+  <script src="bible_data.js"></script>
+  <script src="plan2027.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
