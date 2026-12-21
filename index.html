@@ -1,13 +1,14 @@
 <!DOCTYPE html>
+
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>OHC 성경읽기</title>
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#1e3a8a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <style>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title data-i18n-ja="2027年 OHC 聖書通読 _ 私たちは止まらない。" data-i18n-ko="2027년 OHC 성경통독 _ 우리는 멈추지 않는다.">2027년 OHC 성경통독 _ 우리는 멈추지 않는다.</title>
+<link href="manifest.json" rel="manifest"/>
+<meta content="#1e3a8a" name="theme-color"/>
+<meta content="yes" name="apple-mobile-web-app-capable"/>
+<style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Malgun Gothic', -apple-system, sans-serif; }
     body { background-color: #f8fafc; color: #0f172a; display: flex; flex-direction: column; height: 100vh; }
     
@@ -70,83 +71,194 @@
     .nav-item.active { color: #1e3a8a; font-weight: bold; }
     .nav-icon { font-size: 24px; display: block; margin-bottom: 2px; }
     .nav-label { font-size: 15px; }
-  </style>
+
+    /* 본문 공간 확보: 상단/하단 인터페이스를 컴팩트하게 */
+    body { height: 100dvh; min-height: 0; }
+    header { padding: 7px 12px; min-height: 48px; }
+    header h1 { font-size: 17px; }
+    .user-btn { font-size: 12px; padding: 4px 8px; }
+    .part-btn { padding: 8px 4px; font-size: 15px; border-bottom-width: 3px; }
+    main { min-height: 0; padding: 10px 12px; padding-bottom: 118px; }
+    .title-text { font-size: 20px; margin-bottom: 8px; padding-bottom: 6px; }
+    .bible-text { font-size: var(--bible-font-size, 25px); line-height: 1.65; }
+    .record-dock { bottom: 52px; padding: 6px 10px; z-index: 15; }
+    .btn-record, .btn-pause { height: 44px; font-size: 16px; border-radius: 9px; }
+    .timer-bar { font-size: 14px; margin-bottom: 4px; }
+    nav { height: 52px; }
+    .nav-item { padding: 3px 0; }
+    .nav-icon { font-size: 19px; margin-bottom: 0; }
+    .nav-label { font-size: 12px; }
+    .reading-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+    .day-controls, .font-controls { display:flex; align-items:center; gap:5px; }
+    .day-controls span { font-size:12px; color:#64748b; }
+    .reading-toolbar button { min-height:34px; padding:5px 9px; border:1px solid #cbd5e1; border-radius:7px; background:white; color:#1e3a8a; font-weight:600; cursor:pointer; }
+    .reading-toolbar button:focus-visible { outline:3px solid #60a5fa; outline-offset:2px; }
+    #font-size-indicator { font-size:12px; min-width:34px; text-align:center; color:#475569; }
+    #tab-0 { min-height:0; }
+    #bible-scroll-area { flex:1; overflow-y:auto; }
+    @media (max-width: 380px) { .reading-toolbar button { padding:4px 6px; } .day-controls span { display:none; } }
+    .recording-notice {font-size:12px;color:#b45309;text-align:center;}
+    #review-panel:not([hidden]) {display:grid;gap:6px;padding:8px 0;}
+    #review-panel audio {width:100%;height:36px;}
+    .review-buttons {display:flex;flex-wrap:wrap;gap:6px;}
+    .review-buttons button {flex:1;min-width:110px;min-height:40px;border:1px solid #cbd5e1;border-radius:8px;background:#eff6ff;color:#1e3a8a;font-weight:bold;}
+    .progress-summary {font-size:14px;color:#334155;margin:6px 0;}
+    .grid-365 {display:none;}
+    .member-card details[open] .grid-365 {display:grid;grid-template-columns:repeat(15,minmax(0,1fr));}
+    .member-card summary {cursor:pointer;font-size:14px;padding:8px 0;}
+    .church-summary,.notification-settings {background:white;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:12px 0;}
+    .church-summary h3,.notification-settings h3 {font-size:17px;margin-bottom:8px;}
+    #church-summary-numbers {font-size:18px;font-weight:700;margin:8px 0;}
+    #church-summary-note,#push-status,.notification-settings p {font-size:12px;color:#475569;margin-top:8px;}
+    #enable-push-btn {background:#1e3a8a;color:white;padding:10px;border:0;border-radius:9px;font-size:15px;}
+    .summary-heading,.summary-progress-label {display:flex;justify-content:space-between;align-items:center;gap:10px;}
+    .summary-heading small {color:#4338ca;font-size:12px;font-weight:700;}
+    .summary-heading h3 {font-size:23px;margin:5px 0 14px;}
+    .summary-badge {background:#eff6ff;color:#4338ca;border-radius:20px;padding:6px 9px;font-size:11px;white-space:nowrap;}
+    .summary-cards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 18px;}
+    .summary-card {min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:13px 3px;border-radius:14px;text-align:center;}
+    .summary-card strong {font-size:27px;}.summary-card span {font-size:12px;}
+    .summary-card.total {background:#f8fafc;}.summary-card.complete {background:#effaf2;color:#15803d;}.summary-card.remaining {background:#fefbea;color:#a16207;}
+    .summary-progress-label {font-size:13px;margin:12px 0 7px;}
+    #church-summary-note {font-size:12px;color:#64748b;margin:8px 0 12px;}
+    #preview-reminder-btn {width:100%;background:#3730a3;color:white;border:0;border-radius:12px;min-height:48px;font-size:16px;font-weight:700;margin:8px 0;}
+    #reminder-preview:not([hidden]) {white-space:pre-line;background:#eef2ff;border-radius:10px;padding:12px;font-size:13px;line-height:1.7;}
+    @media(max-width:380px){.summary-card strong{font-size:22px}.summary-card span{font-size:11px}.summary-heading h3{font-size:20px}}
+    .header-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+    #language-select{background:white;color:#1e3a8a;border:0;border-radius:8px;padding:6px;font-size:14px;max-width:105px}
+    header h1{font-size:15px;line-height:1.25;max-width:235px} #today-reading-summary{flex:none;background:#eaf2ff;border-bottom:1px solid #cbd5e1;padding:7px 12px;color:#1e3a8a} #today-reading-summary strong{display:block;font-size:12px} #today-reading-books{font-size:13px;font-weight:700;overflow-wrap:anywhere} .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+    /* Compact navigation and one-line title, preserving the Bible reading area. */
+    header {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:5px 10px;align-items:center;}
+    header > div:first-child {display:contents;}
+    header h1 {grid-column:1 / -1;max-width:none;white-space:nowrap;font-size:clamp(10px,2.8vw,18px);line-height:1.25;letter-spacing:-0.35px;}
+    #day-indicator {grid-column:1;grid-row:2;}
+    .header-actions {grid-column:2;grid-row:2;flex-wrap:nowrap;}
+    nav {height:38px;}
+    .nav-item {padding:1px 0;}
+    .nav-icon {font-size:15px;line-height:17px;}
+    .nav-label {font-size:10px;line-height:13px;}
+    .record-dock {bottom:38px;}
+    main {padding-bottom:104px;}
+    @media(max-width:380px){header h1{font-size:10px;letter-spacing:-0.5px}}
+  
+    /* Keep date, language selector and name button on the same centered row. */
+    header {grid-template-rows:auto minmax(34px,auto);row-gap:3px;}
+    #day-indicator {align-self:center;line-height:1.3;margin:0;}
+    .header-actions {align-self:center;display:flex;align-items:center;gap:6px;margin:0;}
+    #language-select, .header-actions .user-btn {height:30px;min-height:30px;box-sizing:border-box;line-height:1.2;vertical-align:middle;margin:0;}
+    #language-select {padding:3px 7px;}
+    .header-actions .user-btn {padding:3px 9px;white-space:nowrap;}
+
+/* Explicit two-row header: no display:contents or implicit grid placement. */
+header.ohc-header {display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:8px 12px 9px;height:auto;min-height:0;}
+header.ohc-header h1 {display:block;width:100%;max-width:none;margin:0;white-space:nowrap;font-size:clamp(10px,2.7vw,18px);line-height:1.25;}
+header.ohc-header .header-meta {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;width:100%;}
+header.ohc-header #day-indicator {display:block;flex:1;align-self:center;line-height:1.3;white-space:nowrap;}
+header.ohc-header .header-actions {display:flex;flex:none;align-items:center;justify-content:flex-end;align-self:center;gap:6px;}
+header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-height:32px;max-height:32px;margin:0;box-sizing:border-box;}
+@media(max-width:380px){header.ohc-header{padding:7px 8px}header.ohc-header h1{font-size:10px;letter-spacing:-0.5px}header.ohc-header .header-actions{gap:4px}}
+</style>
 </head>
 <body>
-
-  <header>
-    <div>
-      <h1>OHC 성경읽기</h1>
-      <div style="font-size: 13px; opacity: 0.9;" id="day-indicator">1일차 (1월 1일)</div>
-    </div>
-    <button class="user-btn" id="user-name-btn" onclick="changeUserName()">👤 이름 설정</button>
-  </header>
-
-  <div id="tab-0" class="tab-content active" style="display:flex; flex-direction:column; height:100%;">
-    <div class="part-tabs">
-      <button class="part-btn active" onclick="selectPart(0, this)">1. 구약</button>
-      <button class="part-btn" onclick="selectPart(1, this)">2. 신약</button>
-      <button class="part-btn" onclick="selectPart(2, this)">3. 시편</button>
-    </div>
-
-    <main id="bible-scroll-area">
-      <div style="margin-bottom: 12px; display: flex; gap: 8px; align-items: center;">
-        <span style="font-size: 14px; color: #64748b;">일차 선택:</span>
-        <button onclick="changeDay(-1)" style="padding:4px 10px;">◀ 이전</button>
-        <button onclick="changeDay(1)" style="padding:4px 10px;">다음 ▶</button>
-      </div>
-
-      <div class="title-text" id="passage-title">창세기 1~2장</div>
-      <div class="bible-text" id="passage-body">성경 본문을 불러오는 중입니다...</div>
-    </main>
-
-    <div class="record-dock">
-      <div class="timer-bar" id="timer-display">🔴 녹음 중: 00:00 (구약·신약·시편 전체)</div>
-      <div class="btn-row">
-        <button id="pause-btn" class="btn-pause" onclick="togglePause()">⏸ 잠깐 멈춤</button>
-        <button id="record-btn" class="btn-record" onclick="toggleRecord()">🎙 3파트 전체 녹음 시작</button>
-      </div>
-      <div id="upload-status" style="display:none; text-align:center; font-size:17px; font-weight:bold; color:#16a34a; margin-top:8px;"></div>
-    </div>
-  </div>
-
-  <div id="tab-1" class="tab-content">
-    <main style="padding-bottom: 100px;">
-      <h2 style="font-size: 22px; margin-bottom: 16px;">우리 교회 말씀 나눔방 (실시간)</h2>
-      <div id="sharing-list">불러오는 중...</div>
-    </main>
-  </div>
-
-  <div id="tab-2" class="tab-content">
-    <main style="padding-bottom: 100px;">
-      <h2 style="font-size: 22px; margin-bottom: 6px;">2027년 365일 실시간 완독 현황</h2>
-      <p style="font-size: 15px; color: #64748b; margin-bottom: 16px;">초록색: 완료 / 빨간색: 미완료 / 회색: 예정일 (365칸 전체)</p>
-      <div id="status-list"></div>
-    </main>
-  </div>
-
-  <nav>
-    <div class="nav-item active" onclick="switchTab(0, this)">
-      <span class="nav-icon">📖</span>
-      <span class="nav-label">오늘의 말씀</span>
-    </div>
-    <div class="nav-item" onclick="switchTab(1, this)">
-      <span class="nav-icon">🎧</span>
-      <span class="nav-label">나눔방</span>
-    </div>
-    <div class="nav-item" onclick="switchTab(2, this)">
-      <span class="nav-icon">📊</span>
-      <span class="nav-label">365일 현황</span>
-    </div>
-  </nav>
-
-  <!-- Firebase SDK -->
+<header class="ohc-header">
+<h1 data-i18n-ja="2027年 OHC 聖書通読 _ 私たちは止まらない。" data-i18n-ko="2027년 OHC 성경통독 _ 우리는 멈추지 않는다.">2027년 OHC 성경통독 _ 우리는 멈추지 않는다.</h1>
+<div class="header-meta"><div id="day-indicator" style="font-size: 13px; opacity: 0.9;">1일차 (1월 1일)</div>
+<div class="header-actions"><label class="sr-only" for="language-select">언어 / 言語</label><select aria-label="언어 / 言語" id="language-select" onchange="setAppLanguage(this.value)"><option value="ko">한국어</option><option value="ja">日本語</option></select><button class="user-btn" data-i18n-ja="👤 名前設定" data-i18n-ko="👤 이름 설정" id="user-name-btn" onclick="changeUserName()">👤 이름 설정</button></div></div>
+</header>
+<section id="today-reading-summary" aria-live="polite"><strong data-i18n-ko="오늘 읽어야 할 성경" data-i18n-ja="今日読む聖書">오늘 읽어야 할 성경</strong><div id="today-reading-books">읽기 계획을 불러오는 중...</div></section>
+<div class="tab-content active" id="tab-0" style="display:flex; flex-direction:column; height:100%;">
+<div class="part-tabs">
+<button class="part-btn active" data-i18n-ja="1. 旧約" data-i18n-ko="1. 구약" onclick="selectPart(0, this)">1. 구약</button>
+<button class="part-btn" data-i18n-ja="2. 新約" data-i18n-ko="2. 신약" onclick="selectPart(1, this)">2. 신약</button>
+<button class="part-btn" data-i18n-ja="3. 詩編" data-i18n-ko="3. 시편" onclick="selectPart(2, this)">3. 시편</button>
+</div>
+<main id="bible-scroll-area">
+<div class="reading-toolbar">
+<div class="day-controls">
+<span data-i18n-ja="日付選択" data-i18n-ko="일차 선택">일차 선택</span>
+<button aria-label="이전 일차" data-i18n-ja="◀ 前へ" data-i18n-ko="◀ 이전" onclick="changeDay(-1)" type="button">◀ 이전</button>
+<button aria-label="다음 일차" data-i18n-ja="次へ ▶" data-i18n-ko="다음 ▶" onclick="changeDay(1)" type="button">다음 ▶</button>
+</div>
+<div aria-label="성경 본문 글자 크기 조절" class="font-controls">
+<button aria-label="본문 글자 작게" data-i18n-ja="小さく" data-i18n-ko="가−" onclick="changeBibleFontSize(-2)" type="button">가−</button>
+<span aria-live="polite" id="font-size-indicator">25px</span>
+<button aria-label="본문 글자 크게" data-i18n-ja="大きく" data-i18n-ko="가＋" onclick="changeBibleFontSize(2)" type="button">가＋</button>
+</div>
+</div>
+<div class="title-text" id="passage-title">창세기 1~2장</div>
+<div class="bible-text" id="passage-body">성경 본문을 불러오는 중입니다...</div>
+</main>
+<div class="record-dock">
+<div aria-live="polite" class="recording-notice" id="recording-notice" role="status"></div>
+<div class="timer-bar" id="timer-display">🔴 녹음 중: 00:00 (구약·신약·시편 전체)</div>
+<div class="btn-row">
+<button class="btn-pause" data-i18n-ja="⏸ 一時停止" data-i18n-ko="⏸ 잠깐 멈춤" id="pause-btn" onclick="togglePause()">⏸ 잠깐 멈춤</button>
+<button class="btn-record" data-i18n-ja="🎙 録音開始" data-i18n-ko="🎙 3파트 전체 녹음 시작" id="record-btn" onclick="toggleRecord()">🎙 3파트 전체 녹음 시작</button>
+</div>
+<div hidden="" id="review-panel">
+<strong data-i18n-ja="録音を確認してください" data-i18n-ko="녹음을 확인해 주세요">녹음을 확인해 주세요</strong>
+<audio controls="" id="review-audio" preload="metadata"></audio>
+<div class="review-buttons">
+<button data-i18n-ja="✅ 共有室に投稿" data-i18n-ko="✅ 나눔방에 올리기" id="retry-upload-btn" onclick="retryUploadRecording()" type="button">✅ 나눔방에 올리기</button>
+<button data-i18n-ja="💾 ファイル保存" data-i18n-ko="💾 파일 저장" id="download-recording-btn" onclick="downloadRecording()" type="button">💾 파일 저장</button>
+<button data-i18n-ja="🔄 録り直す" data-i18n-ko="🔄 다시 녹음" id="discard-recording-btn" onclick="discardRecording()" type="button">🔄 다시 녹음</button>
+</div>
+</div>
+<div id="upload-status" style="display:none; text-align:center; font-size:17px; font-weight:bold; color:#16a34a; margin-top:8px;"></div>
+</div>
+</div>
+<div class="tab-content" id="tab-1">
+<main style="padding-bottom: 65px;">
+<h2 data-i18n-ja="教会の録音室（リアルタイム）" data-i18n-ko="우리 교회 녹음방 (실시간)" style="font-size: 22px; margin-bottom: 16px;">우리 교회 녹음방 (실시간)</h2>
+<div data-i18n-ja="読み込み中..." data-i18n-ko="불러오는 중..." id="sharing-list">불러오는 중...</div>
+</main>
+</div>
+<div class="tab-content" id="tab-2">
+<main style="padding-bottom: 65px;">
+<h2 data-i18n-ja="2027年 365日 通読状況" data-i18n-ko="2027년 365일 실시간 완독 현황" style="font-size: 22px; margin-bottom: 6px;">2027년 365일 실시간 완독 현황</h2>
+<p data-i18n-ja="緑：完了 / 赤：未完了 / 灰：予定日（365日）" data-i18n-ko="초록색: 완료 / 빨간색: 미완료 / 회색: 예정일 (365칸 전체)" style="font-size: 15px; color: #64748b; margin-bottom: 16px;">초록색: 완료 / 빨간색: 미완료 / 회색: 예정일 (365칸 전체)</p>
+<section aria-live="polite" class="church-summary" id="church-summary">
+<div class="summary-heading"><div><small data-i18n-ja="2027年 OHC 聖書通読 _ 私たちは止まらない。" data-i18n-ko="OHC 성경통독">OHC 성경통독</small><h3 data-i18n-ja="今日の通読状況" data-i18n-ko="오늘의 통독 현황">오늘의 통독 현황</h3></div><span class="summary-badge" data-i18n-ja="リアルタイム" data-i18n-ko="실시간 기록">실시간 기록</span></div>
+<div class="summary-cards">
+<div class="summary-card total"><strong id="church-total">30</strong><span data-i18n-ja="全会員" data-i18n-ko="전체 교인">전체 교인</span></div>
+<div class="summary-card complete"><strong id="church-completed">0</strong><span data-i18n-ja="通読完了" data-i18n-ko="통독 완료">통독 완료</span></div>
+<div class="summary-card remaining"><strong data-i18n-ja="集計前" data-i18n-ko="집계 전" id="church-incomplete">집계 전</strong><span data-i18n-ja="未完了" data-i18n-ko="미완료">미완료</span></div>
+</div>
+<div class="summary-progress-label"><strong data-i18n-ja="今日の参加率" data-i18n-ko="오늘 참여율">오늘 참여율</strong><strong id="church-rate">0%</strong></div>
+<div class="progress-bg"><div class="progress-fill" id="church-summary-bar" style="width:0%"></div></div>
+<p id="church-summary-note">전체 30명은 임시 기준입니다. 등록 교인 명단이 있어야 정확한 집계가 가능합니다.</p>
+<div class="notification-settings">
+<div class="summary-progress-label"><strong data-i18n-ja="🔔 個人通知の時刻" data-i18n-ko="🔔 개인 알림 시간">🔔 개인 알림 시간</strong><span data-i18n-ja="午前6時・午後8時・午前0時" data-i18n-ko="오전 6시 · 오후 8시 · 자정">오전 6시 · 오후 8시 · 자정</span></div>
+<button data-i18n-ja="🔔 通知文を確認" data-i18n-ko="🔔 알림 문구 미리보기" id="preview-reminder-btn" onclick="previewReadingReminder()" type="button">🔔 알림 문구 미리보기</button>
+<p hidden="" id="reminder-preview" role="status"></p>
+<button data-i18n-ja="通知を有効にする" data-i18n-ko="내 휴대폰 알림 신청" id="enable-push-btn" onclick="enableReadingNotifications()" type="button">내 휴대폰 알림 신청</button>
+<p data-i18n-ja="サーバー設定後に通知を有効にできます." data-i18n-ko="서버 알림 설정 후 신청할 수 있습니다." id="push-status" role="status">서버 알림 설정 후 신청할 수 있습니다.</p>
+</div>
+</section>
+<div id="status-list"></div>
+</main>
+</div>
+<nav>
+<div class="nav-item active" onclick="switchTab(0, this)">
+<span class="nav-icon">📖</span>
+<span class="nav-label" data-i18n-ja="今日のみことば" data-i18n-ko="오늘의 말씀">오늘의 말씀</span>
+</div>
+<div class="nav-item" onclick="switchTab(1, this)">
+<span class="nav-icon">🎧</span>
+<span class="nav-label" data-i18n-ja="録音室" data-i18n-ko="녹음방">녹음방</span>
+</div>
+<div class="nav-item" onclick="switchTab(2, this)">
+<span class="nav-icon">📊</span>
+<span class="nav-label" data-i18n-ja="達成率" data-i18n-ko="달성률">달성률</span>
+</div>
+</nav>
+<!-- Firebase SDK -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
-
-  <script src="bible_data.js"></script>
-  <script src="plan2027.js"></script>
-  <script src="app.js"></script>
+<script src="bible_data.js"></script>
+<script src="bible_data_ja.js"></script>
+<script src="plan2027.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

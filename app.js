@@ -1,3 +1,73 @@
+// 한국어/일본어 UI 전환. 일본어 본문은 별도 라이선스 데이터가 필요합니다.
+let appLanguage = 'ko';
+const JP_BOOKS = Object.fromEntries([
+['창세기','創世記'],['출애굽기','出エジプト記'],['레위기','レビ記'],['민수기','民数記'],['신명기','申命記'],['여호수아','ヨシュア記'],['사사기','士師記'],['룻기','ルツ記'],['사무엘상','サムエル記上'],['사무엘하','サムエル記下'],['열왕기상','列王記上'],['열왕기하','列王記下'],['역대상','歴代誌上'],['역대하','歴代誌下'],['에스라','エズラ記'],['느헤미야','ネヘミヤ記'],['에스더','エステル記'],['욥기','ヨブ記'],['시편','詩編'],['잠언','箴言'],['전도서','コヘレトの言葉'],['아가','雅歌'],['이사야','イザヤ書'],['예레미야','エレミヤ書'],['예레미야애가','哀歌'],['에스겔','エゼキエル書'],['다니엘','ダニエル書'],['호세아','ホセア書'],['요엘','ヨエル書'],['아모스','アモス書'],['오바댜','オバデヤ書'],['요나','ヨナ書'],['미가','ミカ書'],['나훔','ナホム書'],['하박국','ハバクク書'],['스바냐','ゼファニヤ書'],['학개','ハガイ書'],['스가랴','ゼカリヤ書'],['말라기','マラキ書'],['마태복음','マタイによる福音書'],['마가복음','マルコによる福音書'],['누가복음','ルカによる福音書'],['요한복음','ヨハネによる福音書'],['사도행전','使徒言行録'],['로마서','ローマの信徒への手紙'],['고린도전서','コリントの信徒への手紙一'],['고린도후서','コリントの信徒への手紙二'],['갈라디아서','ガラテヤの信徒への手紙'],['에베소서','エフェソの信徒への手紙'],['빌립보서','フィリピの信徒への手紙'],['골로새서','コロサイの信徒への手紙'],['데살로니가전서','テサロニケの信徒への手紙一'],['데살로니가후서','テサロニケの信徒への手紙二'],['디모데전서','テモテへの手紙一'],['디모데후서','テモテへの手紙二'],['디도서','テトスへの手紙'],['빌레몬서','フィレモンへの手紙'],['히브리서','ヘブライ人への手紙'],['야고보서','ヤコブの手紙'],['베드로전서','ペトロの手紙一'],['베드로후서','ペトロの手紙二'],['요한일서','ヨハネの手紙一'],['요한이서','ヨハネの手紙二'],['요한삼서','ヨハネの手紙三'],['유다서','ユダの手紙'],['요한계시록','ヨハネの黙示録']]);
+function ui(ko, ja) { return appLanguage === 'ja' ? ja : ko; }
+function localizeStaticUI() {
+  document.documentElement.lang = appLanguage;
+  document.querySelectorAll('[data-i18n-ko]').forEach(el => {
+    const value=el.getAttribute('data-i18n-'+appLanguage);
+    if(value) el.textContent=value;
+  });
+  const select=document.getElementById('language-select');if(select)select.value=appLanguage;
+  const btn=document.getElementById('user-name-btn');if(btn)btn.textContent='👤 '+(userName||ui('이름 설정','名前設定'));
+}
+function setAppLanguage(lang) {
+  appLanguage = lang === 'ja' ? 'ja' : 'ko';
+  try {localStorage.setItem('ohc_language',appLanguage);}catch(_){}
+  localizeStaticUI();
+  renderPassage();
+  refreshLocaleLabels();
+}
+function refreshLocaleLabels() {
+  if(appLanguage!=='ja')return;
+  const replacements=[
+    ['녹음 중','録音中'],['일시정지','一時停止'],['나눔방에 등록되었습니다','共有室に投稿しました'],
+    ['업로드 실패','アップロード失敗'],['완독','通読完了'],['개근 중','連続通読中'],
+    ['365일 상세 기록 보기','365日詳細を見る'],['녹음 보관기간(7일)이 종료되었습니다. 완독 기록은 유지됩니다.','録音の保存期間（7日）が終了しました。通読記録は保持されます。'],
+    ['아직 올라온 녹음이 없습니다. 첫 번째로 말씀을 녹음해 올려보세요!','まだ録音がありません。最初の録音を投稿してください。'],
+    ['녹음을 완료하면 성도님별 365일 완독 현황이 이곳에 자동으로 표시됩니다.','録音を完了すると、会員別の365日通読状況がここに表示されます。']
+  ];
+  ['sharing-list','status-list','upload-status','recording-notice','timer-display','church-summary-note'].forEach(id=>{
+    const root=document.getElementById(id);if(!root)return;
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){
+      const n=walker.currentNode;
+      let text=n.nodeValue;
+      for(const [ko,ja] of replacements)text=text.replaceAll(ko,ja);
+      if(text!==n.nodeValue)n.nodeValue=text;
+    }
+  });
+}
+function initAppLanguage() {
+  try {appLanguage=localStorage.getItem('ohc_language')==='ja'?'ja':'ko';}catch(_){}
+  localizeStaticUI();
+}
+function translatePassageTitle(title) {
+  if(appLanguage!=='ja')return title;
+  return title.replace(/창세기|출애굽기|레위기|민수기|신명기|여호수아|사사기|룻기|사무엘상|사무엘하|열왕기상|열왕기하|역대상|역대하|에스라|느헤미야|에스더|욥기|시편|잠언|전도서|아가|이사야|예레미야애가|예레미야|에스겔|다니엘|호세아|요엘|아모스|오바댜|요나|미가|나훔|하박국|스바냐|학개|스가랴|말라기|마태복음|마가복음|누가복음|요한복음|사도행전|로마서|고린도전서|고린도후서|갈라디아서|에베소서|빌립보서|골로새서|데살로니가전서|데살로니가후서|디모데전서|디모데후서|디도서|빌레몬서|히브리서|야고보서|베드로전서|베드로후서|요한일서|요한이서|요한삼서|유다서|요한계시록/g,m=>JP_BOOKS[m]||m).replace(/장/g,'章').replace(/편/g,'編');
+}
+
+// 본문 글자 크기는 이 기기에 저장하며, 인터페이스 크기에는 영향을 주지 않습니다.
+const BIBLE_FONT_MIN = 17;
+const BIBLE_FONT_MAX = 39;
+function applyBibleFontSize(value) {
+  const size = Math.max(BIBLE_FONT_MIN, Math.min(BIBLE_FONT_MAX, value));
+  document.documentElement.style.setProperty('--bible-font-size', size + 'px');
+  const label = document.getElementById('font-size-indicator');
+  if (label) label.textContent = size + 'px';
+  try { localStorage.setItem('ohc_bible_font_size', String(size)); } catch (_) {}
+}
+function changeBibleFontSize(delta) {
+  const current = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--bible-font-size'), 10) || 25;
+  applyBibleFontSize(current + delta);
+}
+function initBibleFontSize() {
+  let saved = 25;
+  try { saved = Number(localStorage.getItem('ohc_bible_font_size')) || 25; } catch (_) {}
+  applyBibleFontSize(Number.isFinite(saved) ? saved : 25);
+}
+
 // 1. Firebase 초기화
 const firebaseConfig = {
   apiKey: "AIzaSyAM3a4pZyL3b9tzb2ciQ5srmfyfNcaVJBo",
@@ -19,7 +89,7 @@ const UPLOAD_PRESET = "ohc_voice";
 let userName = localStorage.getItem("ohc_user_name") || "";
 function checkUserName() {
   if (!userName) {
-    const input = prompt("성함과 직분을 입력해 주세요. (예: 김철수 장로)");
+    const input = prompt(ui('성함과 직분을 입력해 주세요. (예: 김철수 장로)','お名前と役職を入力してください。'));
     if (input && input.trim()) {
       userName = input.trim();
       localStorage.setItem("ohc_user_name", userName);
@@ -30,7 +100,7 @@ function checkUserName() {
   document.getElementById("user-name-btn").innerText = "👤 " + userName;
 }
 function changeUserName() {
-  const input = prompt("변경할 성함과 직분을 입력해 주세요:", userName);
+  const input = prompt(ui('변경할 성함과 직분을 입력해 주세요:','変更するお名前と役職を入力してください:'), userName);
   if (input && input.trim()) {
     userName = input.trim();
     localStorage.setItem("ohc_user_name", userName);
@@ -39,15 +109,53 @@ function changeUserName() {
 }
 
 // 4. 성경 본문 및 365일 계획표 표시
+// 2027년 읽기 계획: 기기 현지시간 오전 6시에 새 일차 시작
+const READING_YEAR = 2027;
+const READING_DAY_START_HOUR = 6;
 let currentDay = 1;
+let activeReadingDateKey = '';
+function getReadingDayInfo(now = new Date()) {
+  // 오전 6시 이전에는 전날의 성경읽기 날짜를 사용합니다.
+  const effective = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (now.getHours() < READING_DAY_START_HOUR) effective.setDate(effective.getDate() - 1);
+  const key = effective.getFullYear() + '-' + String(effective.getMonth() + 1).padStart(2, '0') + '-' + String(effective.getDate()).padStart(2, '0');
+  const yearStart = new Date(READING_YEAR, 0, 1);
+  const days = Math.round((Date.UTC(effective.getFullYear(), effective.getMonth(), effective.getDate()) - Date.UTC(READING_YEAR, 0, 1)) / 86400000) + 1;
+  return { key, day: Math.max(1, Math.min(365, days)), outOfYear: effective.getFullYear() !== READING_YEAR };
+}
+function syncReadingDay(force = false) {
+  const info = getReadingDayInfo();
+  if (force || info.key !== activeReadingDateKey) {
+    activeReadingDateKey = info.key;
+    saveReadingPosition();
+    currentDay = info.day;
+    renderPassage();
+  }
+}
+function scheduleReadingDayCheck() {
+  // 매 15초 확인: 브라우저가 열린 상태에서도 오전 6시가 지나면 자동 변경
+  setInterval(() => syncReadingDay(), 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncReadingDay();
+  });
+  window.addEventListener('focus', () => syncReadingDay());
+}
+
 let currentPart = 0;
 let wakeLock = null;
 
+function updateTodayReadingSummary() {
+  const el=document.getElementById('today-reading-books');
+  if(!el)return;
+  const plan=getPlanForDay(getReadingDayInfo().day);
+  el.textContent=[plan.otTitle,plan.ntTitle,plan.psTitle].filter(Boolean).map(translatePassageTitle).join(' / ');
+}
 function renderPassage() {
+  updateTodayReadingSummary();
   const plan = getPlanForDay(currentDay);
-  const dateObj = new Date(2027, 0, currentDay);
+  const dateObj = new Date(READING_YEAR, 0, currentDay);
   const dateStr = (dateObj.getMonth() + 1) + "월 " + dateObj.getDate() + "일";
-  document.getElementById('day-indicator').innerText = currentDay + "일차 (" + dateStr + ")";
+  document.getElementById('day-indicator').innerText = appLanguage === 'ja' ? currentDay + '日目 (' + (dateObj.getMonth()+1) + '月' + dateObj.getDate() + '日)' : currentDay + '일차 (' + dateStr + ')';
 
   let title = "";
   let chapters = new Array();
@@ -55,26 +163,30 @@ function renderPassage() {
   else if (currentPart === 1) { title = plan.ntTitle; chapters = plan.ntChapters; }
   else { title = plan.psTitle; chapters = plan.psChapters; }
 
-  document.getElementById('passage-title').innerText = title;
+  document.getElementById('passage-title').innerText = translatePassageTitle(title);
 
   let fullText = "";
   chapters.forEach(c => {
-    fullText += "■ " + c.book + " " + c.chapter + "장\n\n";
-    if (typeof BIBLE_DATA !== 'undefined' && BIBLE_DATA[c.book]) {
-      const verses = BIBLE_DATA[c.book][c.chapter - 1];
-      verses.forEach((vText, vIdx) => {
-        fullText += (vIdx + 1) + " " + vText + "\n\n";
-      });
-    } else {
-      fullText += "성경 데이터를 불러오는 중입니다...\n\n";
-    }
+    const bookName = appLanguage === 'ja' ? (JP_BOOKS[c.book] || c.book) : c.book;
+    fullText += '■ ' + bookName + ' ' + c.chapter + ui('장','章') + '\n\n';
+    if (appLanguage === 'ja') {
+      if (typeof BIBLE_DATA_JA !== 'undefined' && BIBLE_DATA_JA[c.book] && BIBLE_DATA_JA[c.book][c.chapter - 1]) {
+        BIBLE_DATA_JA[c.book][c.chapter - 1].forEach((verse,idx)=>{fullText += (idx+1)+' '+(verse.trim() ? verse : '【本文データ欠落：この節は表示できません】')+'\n\n';});
+      } else {
+        fullText += '日本語の聖書本文は準備中です。利用許諾済みの日本語聖書データが必要です。\n\n';
+      }
+    } else if (typeof BIBLE_DATA !== 'undefined' && BIBLE_DATA[c.book] && BIBLE_DATA[c.book][c.chapter - 1]) {
+      BIBLE_DATA[c.book][c.chapter - 1].forEach((verse,idx)=>{fullText += (idx+1)+' '+verse+'\n\n';});
+    } else fullText += '성경 데이터를 불러오는 중입니다...\n\n';
   });
-
   document.getElementById('passage-body').innerText = fullText;
-  document.getElementById('bible-scroll-area').scrollTop = 0;
+  const area = document.getElementById('bible-scroll-area');
+  const saved = Number(sessionStorage.getItem('ohc_scroll_' + currentDay + '_' + currentPart));
+  area.scrollTop = Number.isFinite(saved) && saved >= 0 ? saved : 0;
 }
 
 function selectPart(partIdx, btn) {
+  saveReadingPosition();
   currentPart = partIdx;
   document.querySelectorAll('.part-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
@@ -82,11 +194,16 @@ function selectPart(partIdx, btn) {
 }
 
 function changeDay(delta) {
+  saveReadingPosition();
   currentDay = Math.max(1, Math.min(365, currentDay + delta));
   renderPassage();
 }
 
-// 5. 녹음 및 클라우드 자동 업로드
+function saveReadingPosition() {
+  const area = document.getElementById('bible-scroll-area');
+  if (area) try { sessionStorage.setItem('ohc_scroll_' + currentDay + '_' + currentPart, String(area.scrollTop)); } catch (_) {}
+}
+// 5. 녹음 및 클라우드 업로드
 let mediaRecorder, audioChunks = new Array(), isRecording = false, isPaused = false, seconds = 0, timerInterval;
 
 async function requestWakeLock() {
@@ -100,106 +217,181 @@ function updateTimerText() {
   document.getElementById('timer-display').innerText = prefix + ': ' + mins + ':' + secs + ' (구약·신약·시편 전체)';
 }
 
-async function toggleRecord() {
-  const btn = document.getElementById('record-btn');
-  const pauseBtn = document.getElementById('pause-btn');
-  const timerBar = document.getElementById('timer-display');
-  const statusDiv = document.getElementById('upload-status');
-
-  if (!isRecording) {
-    checkUserName();
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaRecorder = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
-      audioChunks = new Array();
-      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
-      mediaRecorder.onstop = async () => {
-        if (wakeLock) wakeLock.release();
-        const recordedDuration = seconds;
-        const blob = new Blob(audioChunks, { type: 'audio/mp4' });
-        await uploadRecording(blob, recordedDuration);
-      };
-
-      mediaRecorder.start();
-      await requestWakeLock();
-      isRecording = true;
-      isPaused = false;
-      seconds = 0;
-      statusDiv.style.display = 'none';
-      timerBar.style.display = 'block';
-      pauseBtn.style.display = 'block';
-      btn.innerText = '⏹ 녹음 끝내고 올리기';
-      btn.classList.add('recording');
-      timerInterval = setInterval(() => { if (!isPaused) { seconds++; updateTimerText(); } }, 1000);
-    } catch (err) {
-      alert('마이크 권한을 허용해 주세요.');
-    }
-  } else {
-    mediaRecorder.stop();
-    clearInterval(timerInterval);
-    isRecording = false;
-    pauseBtn.style.display = 'none';
-    timerBar.style.display = 'none';
-    btn.innerText = '⏳ 나눔방에 올리는 중...';
-    btn.disabled = true;
-    btn.classList.remove('recording');
-  }
+// 녹음은 업로드 전 IndexedDB에 임시 보관합니다. 브라우저 데이터 삭제 시 유실될 수 있습니다.
+let pendingRecording = null, uploadBusy = false, reviewUrl = null, recordStartDay = 1, recordStartUser = '';
+let recordingStartedAt = 0, pauseStartedAt = 0, pausedMillis = 0;
+function openRecordingDB() {
+  return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) return reject(new Error('이 브라우저는 기기 임시 저장을 지원하지 않습니다.'));
+    const req = indexedDB.open('ohc_recording_backup', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('recordings');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
 }
-
-function togglePause() {
-  const pauseBtn = document.getElementById('pause-btn');
-  if (!isPaused) {
-    mediaRecorder.pause();
-    isPaused = true;
-    pauseBtn.innerText = '▶ 이어서 녹음';
-  } else {
-    mediaRecorder.resume();
-    isPaused = false;
-    pauseBtn.innerText = '⏸ 잠깐 멈춤';
-  }
-  updateTimerText();
+async function savePending() {
+  const dbLocal = await openRecordingDB();
+  try { await new Promise((resolve,reject) => {
+    const tx = dbLocal.transaction('recordings','readwrite');
+    tx.objectStore('recordings').put(pendingRecording,'pending');
+    tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error);
+  }); } finally { dbLocal.close(); }
 }
-
-// Cloudinary 음성 업로드 + Firestore 기록 저장
-async function uploadRecording(blob, durationSec) {
-  const btn = document.getElementById('record-btn');
-  const statusDiv = document.getElementById('upload-status');
-
+async function clearPending() {
+  const dbLocal=await openRecordingDB();
+  try { await new Promise((resolve,reject)=>{
+    const tx=dbLocal.transaction('recordings','readwrite');
+    tx.objectStore('recordings').delete('pending');
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
+  }); } finally {dbLocal.close();}
+}
+async function restorePending() {
   try {
-    const formData = new FormData();
-    formData.append("file", blob, "reading.mp4");
-    formData.append("upload_preset", UPLOAD_PRESET);
-
-    const apiBase = ["https://api", "cloudinary", "com/v1_1/"].join(".");
-    const uploadUrl = apiBase + CLOUD_NAME + "/video/upload";
-    const res = await fetch(uploadUrl, { method: "POST", body: formData });
-    const data = await res.json();
-
-    if (!data.secure_url) throw new Error("업로드 실패");
-
-    const mins = Math.floor(durationSec / 60);
-    const secs = durationSec % 60;
-    const durationText = mins + "분 " + secs + "초";
-
-    await db.collection("readings").add({
-      userName: userName,
-      day: currentDay,
-      audioUrl: data.secure_url,
-      duration: durationText,
-      amenCount: 0,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    const dbLocal=await openRecordingDB();
+    pendingRecording=await new Promise((resolve,reject)=>{
+      const tx=dbLocal.transaction('recordings','readonly');
+      const req=tx.objectStore('recordings').get('pending');
+      req.onsuccess=()=>resolve(req.result || null);req.onerror=()=>reject(req.error);
     });
-
-    statusDiv.innerText = "🎉 " + userName + "님 " + currentDay + "일차 완독이 나눔방과 365일 현황판에 등록되었습니다!";
-    statusDiv.style.display = "block";
-    btn.innerText = "🎙 추가로 다시 녹음하기";
-    btn.disabled = false;
-  } catch (err) {
-    alert("업로드 중 오류가 발생했습니다: " + err.message);
-    btn.innerText = "🎙 3파트 전체 녹음 시작";
-    btn.disabled = false;
+    dbLocal.close();
+    if (pendingRecording) showReview('이전에 저장한 녹음을 복원했습니다.');
+  } catch (err) { console.warn('녹음 복원 실패:',err); }
+}
+function showRecordingActions(show) { document.getElementById('review-panel').hidden = !show; }
+function recordingExtension(type) {
+  if ((type||'').includes('mp4')) return 'm4a';
+  if ((type||'').includes('ogg')) return 'ogg';
+  return 'webm';
+}
+function showReview(message) {
+  showRecordingActions(true);
+  if (reviewUrl) URL.revokeObjectURL(reviewUrl);
+  reviewUrl=URL.createObjectURL(pendingRecording.blob);
+  document.getElementById('review-audio').src=reviewUrl;
+  const btn=document.getElementById('record-btn');
+  btn.innerText=ui('🎙 새 녹음은 기존 녹음 처리 후 가능','🎙 保存中の録音を先に処理してください'); btn.disabled=true;
+  const status=document.getElementById('upload-status');
+  status.style.display='block';status.textContent=appLanguage==='ja'?'録音を確認してから共有室に投稿してください。':(message || '들어본 뒤 나눔방에 올려 주세요.');
+}
+function downloadRecording() {
+  if (!pendingRecording) return;
+  const url=URL.createObjectURL(pendingRecording.blob);
+  const a=document.createElement('a');a.href=url;
+  a.download='OHC_'+pendingRecording.day+'일차.'+recordingExtension(pendingRecording.blob.type);
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+async function discardRecording() {
+  if (!pendingRecording || uploadBusy) return;
+  if (!confirm('기존 녹음을 삭제하고 다시 녹음하시겠습니까? 파일을 저장하지 않았다면 복구할 수 없습니다.')) return;
+  try {await clearPending();} catch(err) {alert('임시 저장 삭제 실패: '+err.message);return;}
+  pendingRecording=null;
+  if (reviewUrl) {URL.revokeObjectURL(reviewUrl);reviewUrl=null;}
+  document.getElementById('review-audio').removeAttribute('src');
+  showRecordingActions(false);
+  const btn=document.getElementById('record-btn');btn.disabled=false;btn.innerText=ui('🎙 녹음 시작','🎙 録音開始');
+  document.getElementById('upload-status').style.display='none';
+}
+function elapsedRecordingSeconds() {
+  return Math.max(0,Math.floor((Date.now()-recordingStartedAt-pausedMillis-(isPaused?Date.now()-pauseStartedAt:0))/1000));
+}
+async function toggleRecord() {
+  const btn=document.getElementById('record-btn');
+  const pauseBtn=document.getElementById('pause-btn');
+  const timerBar=document.getElementById('timer-display');
+  const status=document.getElementById('upload-status');
+  if (!isRecording) {
+    if (pendingRecording || uploadBusy) {alert('먼저 보관 중인 녹음을 확인해 주세요.');return;}
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      alert('마이크 사용은 HTTPS 또는 localhost에서만 가능합니다.');return;
+    }
+    checkUserName();
+    let stream;
+    try {
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      mediaRecorder=new MediaRecorder(stream,{audioBitsPerSecond:32000});
+      audioChunks=[];recordStartDay=currentDay;recordStartUser=userName;
+      mediaRecorder.ondataavailable=e=>{if(e.data?.size)audioChunks.push(e.data);};
+      mediaRecorder.onerror=e=>{document.getElementById('recording-notice').textContent='녹음 오류가 발생했습니다. 녹음을 종료하고 저장 상태를 확인해 주세요.';};
+      mediaRecorder.onstop=async()=>{
+        if (isRecording) {
+          seconds=elapsedRecordingSeconds();isRecording=false;clearInterval(timerInterval);
+          document.getElementById('pause-btn').style.display='none';
+          document.getElementById('timer-display').style.display='none';
+          document.getElementById('recording-notice').textContent='녹음이 예상보다 일찍 종료되었습니다. 저장된 부분을 확인해 주세요.';
+        }
+        stream.getTracks().forEach(t=>t.stop());
+        if(wakeLock){try{await wakeLock.release();}catch(_){}wakeLock=null;}
+        const blob=new Blob(audioChunks,{type:mediaRecorder.mimeType||audioChunks[0]?.type||'audio/webm'});
+        if (!blob.size) {status.textContent='녹음 데이터가 없습니다. 다시 시도해 주세요.';status.style.display='block';btn.disabled=false;btn.innerText=ui('🎙 녹음 시작','🎙 録音開始');return;}
+        pendingRecording={blob,day:recordStartDay,user:recordStartUser,duration:seconds,audioUrl:null,audioPublicId:null};
+        try {await savePending();showReview('녹음이 기기에 임시 저장되었습니다. 들어본 뒤 올려 주세요.');}
+        catch(err){showReview('⚠️ 기기 저장 실패: 반드시 파일 저장 버튼으로 백업하세요. '+err.message);}
+      };
+      mediaRecorder.start(10000);
+      isRecording=true;isPaused=false;seconds=0;pausedMillis=0;recordingStartedAt=Date.now();
+      status.style.display='none';
+      timerBar.style.display='block';pauseBtn.style.display='block';pauseBtn.innerText='⏸ 잠깐 쉬기';
+      btn.innerText=ui('⏹ 녹음 마치기','⏹ 録音終了');btn.classList.add('recording');
+      document.getElementById('recording-notice').textContent='녹음 중입니다. 통화나 화면 잠금 시 중단될 수 있습니다.';
+      timerInterval=setInterval(()=>{seconds=elapsedRecordingSeconds();updateTimerText();},1000);
+      await requestWakeLock();
+    } catch(err) {if(stream)stream.getTracks().forEach(t=>t.stop());alert('녹음 시작 실패: 마이크 권한과 브라우저 지원을 확인해 주세요.');}
+  } else {
+    seconds=elapsedRecordingSeconds();clearInterval(timerInterval);
+    isRecording=false;pauseBtn.style.display='none';timerBar.style.display='none';
+    btn.innerText='⏳ 녹음 저장 중...';btn.disabled=true;btn.classList.remove('recording');
+    document.getElementById('recording-notice').textContent='';
+    if(mediaRecorder.state!=='inactive')mediaRecorder.stop();
   }
 }
+function togglePause() {
+  if(!isRecording||!mediaRecorder)return;
+  const btn=document.getElementById('pause-btn');
+  if(!isPaused){mediaRecorder.pause();isPaused=true;pauseStartedAt=Date.now();btn.innerText=ui('▶ 이어서 녹음','▶ 録音再開');}
+  else{pausedMillis+=Date.now()-pauseStartedAt;mediaRecorder.resume();isPaused=false;btn.innerText=ui('⏸ 잠깐 쉬기','⏸ 一時停止');}
+  seconds=elapsedRecordingSeconds();updateTimerText();
+}
+async function retryUploadRecording() {
+  if(!pendingRecording||uploadBusy)return;
+  uploadBusy=true;
+  const uploadBtn=document.getElementById('retry-upload-btn');uploadBtn.disabled=true;
+  const status=document.getElementById('upload-status');status.style.display='block';status.textContent='업로드 중입니다. 창을 닫지 마세요.';
+  try {
+    const item=pendingRecording;
+    if(!item.audioUrl){
+      const form=new FormData();form.append('file',item.blob,'reading.'+recordingExtension(item.blob.type));form.append('upload_preset',UPLOAD_PRESET);
+      const res=await fetch('https://api.cloudinary.com/v1_1/'+CLOUD_NAME+'/video/upload',{method:'POST',body:form});
+      if(!res.ok)throw new Error('Cloudinary HTTP '+res.status);
+      const data=await res.json();if(!data.secure_url||!data.public_id)throw new Error('파일 정보가 없습니다.');
+      item.audioUrl=data.secure_url;item.audioPublicId=data.public_id;
+      await savePending();
+    }
+    // 재시도 때 동일한 Firestore 문서 ID를 사용하여 중복 기록을 줄입니다.
+    if(!item.recordId){item.recordId='reading_'+Date.now()+'_'+Math.random().toString(36).slice(2);item.uploadCreatedAt=new Date();await savePending();}
+    await db.collection('readings').doc(item.recordId).set({
+      userName:item.user,day:item.day,audioUrl:item.audioUrl,audioPublicId:item.audioPublicId,
+      duration:Math.floor(item.duration/60)+'분 '+item.duration%60+'초',amenCount:0,
+      createdAt:item.uploadCreatedAt || new Date()
+    });
+    try {await clearPending();} catch(err){console.warn('임시 녹음 정리 실패:',err);}
+    pendingRecording=null;
+    if(reviewUrl){URL.revokeObjectURL(reviewUrl);reviewUrl=null;}
+    document.getElementById('review-audio').removeAttribute('src');
+    showRecordingActions(false);
+    status.textContent=ui('🎉 나눔방에 등록되었습니다!','🎉 共有室に投稿しました！');
+    const btn=document.getElementById('record-btn');btn.disabled=false;btn.innerText=ui('🎙 녹음 시작','🎙 録音開始');
+  } catch(err){status.textContent=ui('⚠️ 업로드 실패. 녹음은 기기에 임시 보관 중입니다. 재시도하거나 파일을 저장하세요.','⚠️ アップロードに失敗しました。録音は端末に一時保存されています。再試行またはファイルを保存してください。')+' ('+err.message+')';}
+  finally{uploadBusy=false;uploadBtn.disabled=false;}
+}
+window.addEventListener('beforeunload',event=>{
+  if(isRecording||uploadBusy){event.preventDefault();event.returnValue='';}
+});
+document.addEventListener('visibilitychange',()=>{
+  if(isRecording && !document.hidden && mediaRecorder?.state==='inactive'){
+    document.getElementById('recording-notice').textContent='녹음이 중단되었습니다. 파일 저장 여부를 확인해 주세요.';
+  }
+});
 
 // 6. 실시간 나눔방 및 365일 현황판 연동
 db.collection("readings").orderBy("createdAt", "desc").onSnapshot(snapshot => {
@@ -259,8 +451,58 @@ db.collection("readings").orderBy("createdAt", "desc").onSnapshot(snapshot => {
     sharingList.innerHTML = "<p style='color:#64748b; font-size:18px;'>아직 올라온 녹음이 없습니다. 첫 번째로 말씀을 녹음해 올려보세요!</p>";
   }
 
+  renderChurchSummary(memberMap);
   renderReal365Status(memberMap);
+  refreshLocaleLabels();
 });
+
+const EXPECTED_MEMBERS = 30; // 임시 기준, 실제 교인 명단이 등록되면 변경
+function renderChurchSummary(memberMap) {
+  const day = getReadingDayInfo().day;
+  const names = Object.keys(memberMap);
+  const completed = names.filter(name => memberMap[name].has(day)).length;
+  const remaining = Math.max(0, EXPECTED_MEMBERS - completed);
+  const pct = Math.min(100, Math.round(completed / EXPECTED_MEMBERS * 100));
+  document.getElementById('church-total').textContent = EXPECTED_MEMBERS;
+  document.getElementById('church-completed').textContent = completed;
+  document.getElementById('church-incomplete').textContent = remaining;
+  document.getElementById('church-rate').textContent = pct + '%';
+  document.getElementById('church-summary-bar').style.width = pct + '%';
+  document.getElementById('church-summary-note').textContent =
+    ui('전체 30명은 임시 기준입니다. 실제 미완료 인원은 등록 교인 명단을 기준으로 집계해야 합니다. 기록상 이름 ', '30名は仮の基準です。正確な未完了人数には会員名簿が必要です。記録上の名前は ') + names.length + ui('명.','名です。');
+}
+function previewReadingReminder() {
+  const el = document.getElementById('reminder-preview');
+  el.hidden = !el.hidden;
+  if (!el.hidden) el.textContent =
+    '오전 6시 (전체)\n오늘의 말씀이 준비되었습니다. 오늘도 말씀과 함께 하루를 시작하세요.\n\n' +
+    '오후 8시 (미완료자)\n오늘 통독이 아직 완료되지 않았습니다. 편안한 시간에 말씀을 읽어보세요.\n\n' +
+    '자정 12시 (미완료자)\n오늘 통독이 아직 완료되지 않았습니다. 여기서 멈추면 안 됩니다. 하나님은 지금 당신을 만나고 싶어하십니다.';
+}
+
+// 푸시 알림은 공개 VAPID 키, Service Worker 및 서버 예약 함수 배포 후 활성화됩니다.
+const PUSH_VAPID_PUBLIC_KEY = ''; // Firebase/웹푸시 설정 후 공개키 입력
+async function enableReadingNotifications() {
+  const status = document.getElementById('push-status');
+  if (!PUSH_VAPID_PUBLIC_KEY) {
+    status.textContent = '알림 서버 설정 전입니다. 아직 신청할 수 없습니다.';
+    return;
+  }
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    status.textContent = '이 기기에서는 웹 푸시 알림을 사용할 수 없습니다.';return;
+  }
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {status.textContent='알림 권한이 허용되지 않았습니다.';return;}
+    const registration = await navigator.serviceWorker.register('./push-sw.js');
+    const key = PUSH_VAPID_PUBLIC_KEY.replace(/-/g,'+').replace(/_/g,'/');
+    const bytes = Uint8Array.from(atob(key.padEnd(Math.ceil(key.length/4)*4,'=')), c=>c.charCodeAt(0));
+    const subscription = await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+    // 사용자 인증/보안 규칙이 적용되기 전에는 구독 정보를 서버에 저장하지 않습니다.
+    status.textContent='알림 권한이 설정되었습니다. 교인 계정 인증과 서버 등록 연동이 필요합니다.';
+    console.info('Push subscription ready:', Boolean(subscription));
+  } catch(err) {status.textContent='알림 신청 실패: '+err.message;}
+}
 
 function renderReal365Status(memberMap) {
   const container = document.getElementById("status-list");
@@ -344,4 +586,9 @@ if (index === 0) target.style.display = 'flex';
 el.classList.add('active');
 }
 checkUserName();
-renderPassage();
+initBibleFontSize();
+initAppLanguage();
+restorePending();
+syncReadingDay(true);
+scheduleReadingDayCheck();
+setInterval(saveReadingPosition, 3000);
