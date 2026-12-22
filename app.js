@@ -106,6 +106,10 @@ function changeUserName() {
     localStorage.setItem("ohc_user_name", userName);
     document.getElementById("user-name-btn").innerText = "👤 " + userName;
   }
+  if (localFcmToken) {
+  db.collection('fcm_tokens').doc(localFcmToken).set({ userName: userName }, { merge: true }).catch(() => {});
+}
+
 }
 
 // 4. 성경 본문 및 365일 계획표 표시
@@ -518,6 +522,7 @@ function renderChurchSummary(memberMap) {
       status.textContent = ui('이 기기에서는 웹 푸시 알림을 지원하지 않습니다. iPhone은 홈 화면에 앱을 추가한 뒤 실행해 주세요.', 'この端末ではWebプッシュに対応していません。iPhoneはホーム画面からアプリを開いてください。');
       return;
     }
+    checkUserName();
     button.disabled = true;
     status.textContent = ui('알림 권한을 확인하는 중입니다...', '通知の許可を確認中...');
     try {
@@ -526,19 +531,27 @@ function renderChurchSummary(memberMap) {
         status.textContent = ui('알림 권한이 허용되지 않았습니다. 기기 설정에서 허용해 주세요.', '通知が許可されていません。端末の設定を確認してください。');
         return;
       }
-      // 기존 PWA 서비스 워커(sw.js)의 범위를 침범하지 않는 별도 FCM 워커.
       const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', {scope:'./fcm-push/'});
       const messaging = firebase.messaging();
       const token = await messaging.getToken({vapidKey:PUSH_VAPID_PUBLIC_KEY,serviceWorkerRegistration:registration});
       if (!token) throw new Error('FCM registration token was not returned');
       localFcmToken = token;
-      // 로그인/관리자 보안 규칙이 마련되기 전까지 토큰을 공개 Firestore에 쓰지 않습니다.
-      status.textContent = ui('✅ 이 기기의 알림 수신 준비가 완료되었습니다. 실제 정기 알림은 발송 서버 연결 후 시작됩니다.', '✅ この端末の通知受信準備が完了しました。定期通知は送信サーバー接続後に開始します。');
+
+      // Firestore의 fcm_tokens 컬렉션에 성도 이름과 토큰 자동 저장
+      await db.collection('fcm_tokens').doc(token).set({
+        token: token,
+        userName: userName || '익명 성도',
+        language: appLanguage || 'ko',
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+
+      status.textContent = ui('✅ [' + userName + '] 님의 정기 알림 신청이 완료되었습니다! (매일 오전 6시 · 오후 8시 · 자정)', '✅ [' + userName + '] 様の定期通知登録が完了しました！（毎日6時・20時・0時）');
     } catch (err) {
       console.error('FCM setup failed:', err);
       status.textContent = ui('알림 등록 실패: ', '通知登録失敗: ') + (err.message || String(err));
     } finally { button.disabled = false; }
   }
+
 function renderReal365Status(memberMap) {
   const container = document.getElementById("status-list");
   container.innerHTML = "";
