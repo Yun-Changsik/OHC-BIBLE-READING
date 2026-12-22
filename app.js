@@ -489,6 +489,28 @@ function renderChurchSummary(memberMap) {
   }
   // FCM 수신 기기 준비 단계. 발송 서버/기기 매핑은 아직 연결하지 않았습니다.
   const PUSH_VAPID_PUBLIC_KEY = 'BLrsJ6BT1d9Gq05BJQ3k8C_rZ5EX4a1YyPuIHrEqjs_8RZO4pcKOkZM3w7IY6L86cMhIBa1iCQdJMdB-pBgN-cY';
+  // 테스트 전용: FCM 토큰은 이 기기에서만 복사하며 서버에 저장하지 않습니다.
+  let localFcmToken = null;
+  async function copyTestFcmToken() {
+    const status = document.getElementById('token-copy-status');
+    const btn = document.getElementById('copy-fcm-token-btn');
+    btn.disabled = true;
+    try {
+      if (Notification.permission !== 'granted') {
+        status.textContent = ui('먼저 내 휴대폰 알림 신청을 눌러 권한을 허용해 주세요.', '先に通知を有効にしてください。');
+        return;
+      }
+      if (!('serviceWorker' in navigator) || !firebase.messaging) throw new Error('FCM을 사용할 수 없는 브라우저입니다.');
+      const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', {scope:'./fcm-push/'});
+      const token = localFcmToken || await firebase.messaging().getToken({vapidKey:PUSH_VAPID_PUBLIC_KEY,serviceWorkerRegistration:registration});
+      if (!token) throw new Error('FCM 토큰을 발급받지 못했습니다.');
+      localFcmToken = token;
+      await navigator.clipboard.writeText(token);
+      status.textContent = ui('✅ 테스트용 토큰을 복사했습니다. Firebase 콘솔의 테스트 기기 입력란에 붙여 넣으세요. 다른 사람에게 공유하지 마세요.', '✅ テスト用トークンをコピーしました。Firebaseコンソールに貼り付けてください。共有しないでください。');
+    } catch(err) {
+      status.textContent = ui('토큰 복사 실패: ', 'トークンのコピーに失敗: ') + (err.message || String(err));
+    } finally {btn.disabled = false;}
+  }
   async function enableReadingNotifications() {
     const status = document.getElementById('push-status');
     const button = document.getElementById('enable-push-btn');
@@ -509,6 +531,7 @@ function renderChurchSummary(memberMap) {
       const messaging = firebase.messaging();
       const token = await messaging.getToken({vapidKey:PUSH_VAPID_PUBLIC_KEY,serviceWorkerRegistration:registration});
       if (!token) throw new Error('FCM registration token was not returned');
+      localFcmToken = token;
       // 로그인/관리자 보안 규칙이 마련되기 전까지 토큰을 공개 Firestore에 쓰지 않습니다.
       status.textContent = ui('✅ 이 기기의 알림 수신 준비가 완료되었습니다. 실제 정기 알림은 발송 서버 연결 후 시작됩니다.', '✅ この端末の通知受信準備が完了しました。定期通知は送信サーバー接続後に開始します。');
     } catch (err) {

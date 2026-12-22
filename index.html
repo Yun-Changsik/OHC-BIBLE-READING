@@ -232,7 +232,9 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
 <button data-i18n-ja="🔔 通知文を確認" data-i18n-ko="🔔 알림 문구 미리보기" id="preview-reminder-btn" onclick="previewReadingReminder()" type="button">🔔 알림 문구 미리보기</button>
 <p hidden="" id="reminder-preview" role="status"></p>
 <button data-i18n-ja="通知を有効にする" data-i18n-ko="내 휴대폰 알림 신청" id="enable-push-btn" onclick="enableReadingNotifications()" type="button">내 휴대폰 알림 신청</button>
-<p data-i18n-ja="サーバー設定後に通知を有効にできます." data-i18n-ko="알림 수신 등록을 먼저 진행해 주세요. 실제 발송은 아직 준비 중입니다." id="push-status" role="status">알림 수신 등록을 먼저 진행해 주세요. 실제 발송은 아직 준비 중입니다.</p>
+<button id="copy-fcm-token-btn" type="button" onclick="copyTestFcmToken()" data-i18n-ko="🔑 테스트용 토큰 복사" data-i18n-ja="🔑 テスト用トークンをコピー" style="margin-top:9px;background:#eff6ff;color:#1e3a8a;border:1px solid #93c5fd;border-radius:9px;padding:10px;font-size:15px;font-weight:700;cursor:pointer;">🔑 테스트용 토큰 복사</button>
+  <p id="token-copy-status" role="status" aria-live="polite" style="overflow-wrap:anywhere;font-size:12px;color:#475569;margin-top:7px;">토큰은 이 기기에서만 복사됩니다. 공개 채팅에 붙여 넣지 마세요.</p>
+  <p data-i18n-ja="サーバー設定後に通知を有効にできます." data-i18n-ko="알림 수신 등록을 먼저 진행해 주세요. 실제 발송은 아직 준비 중입니다." id="push-status" role="status">알림 수신 등록을 먼저 진행해 주세요. 실제 발송은 아직 준비 중입니다.</p>
 </div>
 </section>
 <div id="status-list"></div>
@@ -260,6 +262,6 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
 <script src="bible_data_ja.js"></script>
 <script src="plan2027.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
-  <script src="app.js?v=20261222-push1"></script>
+  <script src="app.js?v=20261222-token1"></script>
 </body>
 </html>
