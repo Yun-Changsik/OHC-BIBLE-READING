@@ -467,7 +467,8 @@ db.collection("readings").orderBy("createdAt", "desc").onSnapshot(snapshot => {
     };
     btnGroup.appendChild(amenBtn);
 
-    if (item.deviceId && item.deviceId === getMyDeviceId()) {
+    if (isAdminMode || (item.deviceId && item.deviceId === getMyDeviceId())) {
+
       const delBtn = document.createElement("button");
       delBtn.innerText = ui("삭제", "削除");
       delBtn.style.cssText = "background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; border-radius:8px; padding:6px 10px; font-size:14px; font-weight:bold; cursor:pointer;";
@@ -502,14 +503,15 @@ db.collection("readings").orderBy("createdAt", "desc").onSnapshot(snapshot => {
   refreshLocaleLabels();
 });
 
-const EXPECTED_MEMBERS = 30; // 임시 기준, 실제 교인 명단이 등록되면 변경
 function renderChurchSummary(memberMap) {
+  latestMemberMap = memberMap;
   const day = getReadingDayInfo().day;
-  const names = Object.keys(memberMap);
-  const completed = names.filter(name => memberMap[name].has(day)).length;
-  const remaining = Math.max(0, EXPECTED_MEMBERS - completed);
-  const pct = Math.min(100, Math.round(completed / EXPECTED_MEMBERS * 100));
-  document.getElementById('church-total').textContent = EXPECTED_MEMBERS;
+  const totalTarget = registeredMembers.length > 0 ? registeredMembers.length : dynamicExpectedMembers;
+  const targetNames = registeredMembers.length > 0 ? registeredMembers : Object.keys(memberMap);
+  const completed = targetNames.filter(name => memberMap[name] && memberMap[name].has(day)).length;
+  const remaining = Math.max(0, totalTarget - completed);
+  const pct = totalTarget > 0 ? Math.min(100, Math.round((completed / totalTarget) * 100)) : 0;
+  document.getElementById('church-total').textContent = totalTarget;
   document.getElementById('church-completed').textContent = completed;
   document.getElementById('church-incomplete').textContent = remaining;
   document.getElementById('church-rate').textContent = pct + '%';
@@ -675,3 +677,101 @@ restorePending();
 syncReadingDay(true);
 scheduleReadingDayCheck();
 setInterval(saveReadingPosition, 3000);
+
+// ==========================================
+// 7. 관리자 모드 및 설정 동기화
+// ==========================================
+let isAdminMode = sessionStorage.getItem('ohc_admin_mode') === 'true';
+let dynamicExpectedMembers = 30;
+let registeredMembers = [];
+let latestMemberMap = {};
+
+function updateAdminUI() {
+  const panel = document.getElementById('admin-panel');
+  const btn = document.getElementById('admin-login-btn');
+  if (!panel || !btn) return;
+  if (isAdminMode) {
+    panel.style.display = 'block';
+    btn.innerText = '🔓 관리자 모드 종료';
+    btn.style.background = '#fef3c7';
+    btn.style.color = '#b45309';
+  } else {
+    panel.style.display = 'none';
+    btn.innerText = '🔒 관리자 모드';
+    btn.style.background = '#f1f5f9';
+    btn.style.color = '#64748b';
+  }
+}
+
+function toggleAdminMode() {
+  if (isAdminMode) {
+    isAdminMode = false;
+    sessionStorage.removeItem('ohc_admin_mode');
+    updateAdminUI();
+    location.reload();
+    return;
+  }
+  const pw = prompt('관리자 비밀번호를 입력하세요:');
+  if (pw === 'OHC1234') {
+    isAdminMode = true;
+    sessionStorage.setItem('ohc_admin_mode', 'true');
+    updateAdminUI();
+    alert('관리자 모드가 활성화되었습니다. 모든 녹음 삭제 및 명단 관리가 가능합니다.');
+    location.reload();
+  } else if (pw !== null) {
+    alert('비밀번호가 일치하지 않습니다.');
+  }
+}
+
+db.collection('settings').doc('church').onSnapshot(doc => {
+  if (doc.exists) {
+    const data = doc.data();
+    if (data.expectedMembers) dynamicExpectedMembers = Number(data.expectedMembers);
+    if (Array.isArray(data.members)) registeredMembers = data.members;
+  }
+  const expInput = document.getElementById('admin-expected-input');
+  const memInput = document.getElementById('admin-members-input');
+  if (expInput) expInput.value = dynamicExpectedMembers;
+  if (memInput) memInput.value = registeredMembers.join(', ');
+
+  renderChurchSummary(latestMemberMap);
+});
+
+async function saveAdminSettings() {
+  const expVal = Number(document.getElementById('admin-expected-input').value) || 30;
+  const memText = document.getElementById('admin-members-input').value || '';
+  const memList = memText.split(',').map(s => s.trim()).filter(Boolean);
+
+  try {
+    await db.collection('settings').doc('church').set({
+      expectedMembers: expVal,
+      members: memList,
+      updatedAt: new Date()
+    }, { merge: true });
+    alert('교회 목표 인원 및 명단 설정이 저장되었습니다.');
+  } catch (e) {
+    alert('설정 저장 실패: ' + e.message);
+  }
+}
+
+function downloadReadingsCSV() {
+  let csv = '\uFEFF이름,완료일수,달성률(%),완료한일차목록\n';
+  const allNames = new Set([...registeredMembers, ...Object.keys(latestMemberMap)]);
+
+  allNames.forEach(name => {
+    const days = latestMemberMap[name] ? Array.from(latestMemberMap[name]).sort((a, b) => a - b) : [];
+    const count = days.length;
+    const pct = Math.round((count / 365) * 1000) / 10;
+    csv += `"${name}",${count},${pct}%,"${days.join(', ')}"\n`;
+  });
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `OHC_성경통독현황_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+document.addEventListener('DOMContentLoaded', updateAdminUI);
