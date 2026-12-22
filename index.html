@@ -160,10 +160,20 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
 </style>
 </head>
 <body>
-<header class="ohc-header">
-<h1 data-i18n-ja="2027年 OHC 聖書通読 _ 私たちは止まらない。" data-i18n-ko="2027년 OHC 성경통독 _ 우리는 멈추지 않는다.">2027년 OHC 성경통독 _ 우리는 멈추지 않는다.</h1>
-<div class="header-meta"><div id="day-indicator" style="font-size: 13px; opacity: 0.9;">1일차 (1월 1일)</div>
-<div class="header-actions"><label class="sr-only" for="language-select">언어 / 言語</label><select aria-label="언어 / 言語" id="language-select" onchange="setAppLanguage(this.value)"><option value="ko">한국어</option><option value="ja">日本語</option></select><button class="user-btn" data-i18n-ja="👤 名前設定" data-i18n-ko="👤 이름 설정" id="user-name-btn" onclick="changeUserName()">👤 이름 설정</button></div></div>
+<header class="ohc-header" style="padding: 12px 14px;">
+  <h1 data-i18n-ja="2027年 OHC 聖書通読 _ 私たちは止まらない。" data-i18n-ko="2027년 OHC 성경통독 _ 우리는 멈추지 않는다." style="font-size: 18px; font-weight: 800; line-height: 1.35; margin: 0 0 10px 0;">2027년 OHC 성경통독 _ 우리는 멈추지 않는다.</h1>
+  <div class="header-meta" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+    <div id="day-indicator" style="font-size: 16px; font-weight: 700; opacity: 0.98;">1일차 (1월 1일)</div>
+    <div class="header-actions" style="display: flex; align-items: center; gap: 6px;">
+      <label class="sr-only" for="language-select">언어 / 言語</label>
+      <select aria-label="언어 / 言語" id="language-select" onchange="setAppLanguage(this.value)" style="padding: 5px 8px; border-radius: 8px; font-size: 14px; font-weight: 600;">
+        <option value="ko">한국어</option>
+        <option value="ja">日本語</option>
+      </select>
+      <button class="user-btn" data-i18n-ja="👤 名前設定" data-i18n-ko="👤 이름 설정" id="user-name-btn" onclick="changeUserName()" style="padding: 5px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; white-space: nowrap;">👤 이름 설정</button>
+      <button id="admin-login-btn" onclick="toggleAdminMode()" title="관리자 모드" aria-label="관리자 모드" style="background: rgba(255,255,255,0.2); color: inherit; border: 1px solid rgba(255,255,255,0.35); border-radius: 8px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; padding: 0;">🔒</button>
+    </div>
+  </div>
 </header>
 <section id="today-reading-summary" aria-live="polite"><strong data-i18n-ko="오늘 읽어야 할 성경" data-i18n-ja="今日読む聖書">오늘 읽어야 할 성경</strong><div id="today-reading-books">읽기 계획을 불러오는 중...</div></section>
 <div class="tab-content active" id="tab-0" style="display:flex; flex-direction:column; height:100%;">
@@ -193,8 +203,9 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
 <div class="timer-bar" id="timer-display">🔴 녹음 중: 00:00 (구약·신약·시편 전체)</div>
 <div class="btn-row">
 <button class="btn-pause" data-i18n-ja="⏸ 一時停止" data-i18n-ko="⏸ 잠깐 멈춤" id="pause-btn" onclick="togglePause()">⏸ 잠깐 멈춤</button>
-<button class="btn-record" data-i18n-ja="🎙 録音開始" data-i18n-ko="🎙 3파트 전체 녹음 시작" id="record-btn" onclick="toggleRecord()">🎙 3파트 전체 녹음 시작</button>
+<button class="btn-record" data-i18n-ja="🎙 録音開始" data-i18n-ko="🎙 녹음시작" id="record-btn" onclick="toggleRecord()">🎙 녹음시작</button>
 </div>
+
 <div hidden="" id="review-panel">
 <strong data-i18n-ja="録音を確認してください" data-i18n-ko="녹음을 확인해 주세요">녹음을 확인해 주세요</strong>
 <audio controls="" id="review-audio" preload="metadata"></audio>
@@ -266,9 +277,7 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
   <!-- 관리자 모드 진입 및 패널 -->
 <div style="text-align: center; margin: 30px 0 90px 0;">
-  <button id="admin-login-btn" onclick="toggleAdminMode()" style="background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer;">
-    🔒 관리자 모드
-  </button>
+
 
   <div id="admin-panel" style="display: none; max-width: 500px; margin: 16px auto 0 auto; padding: 18px; background: #fffbeb; border: 2px solid #f59e0b; border-radius: 14px; text-align: left;">
     <h3 style="margin: 0 0 12px 0; color: #b45309; font-size: 17px;">⚙️ 관리자 제어판</h3>
@@ -302,7 +311,8 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
   </div>
 </div>
 
-<script src="app.js?v=20261223-admin1"></script>
+<script src="app.js?v=20261223-ui1"></script>
+
 
 </body>
 </html>
