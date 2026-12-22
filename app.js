@@ -22,7 +22,7 @@ function setAppLanguage(lang) {
 function refreshLocaleLabels() {
   if(appLanguage!=='ja')return;
   const replacements=[
-    ['녹음 중','録音中'],['일시정지','一時停止'],['나눔방에 등록되었습니다','共有室に投稿しました'],
+    ['녹음 중','録音中'],['일시정지','一時停止'],['녹음방에 등록되었습니다','録音室に投稿しました'],
     ['업로드 실패','アップロード失敗'],['완독','通読完了'],['개근 중','連続通読中'],
     ['365일 상세 기록 보기','365日詳細を見る'],['녹음 보관기간(7일)이 종료되었습니다. 완독 기록은 유지됩니다.','録音の保存期間（7日）が終了しました。通読記録は保持されます。'],
     ['아직 올라온 녹음이 없습니다. 첫 번째로 말씀을 녹음해 올려보세요!','まだ録音がありません。最初の録音を投稿してください。'],
@@ -271,7 +271,7 @@ function showReview(message) {
   const btn=document.getElementById('record-btn');
   btn.innerText=ui('🎙 새 녹음은 기존 녹음 처리 후 가능','🎙 保存中の録音を先に処理してください'); btn.disabled=true;
   const status=document.getElementById('upload-status');
-  status.style.display='block';status.textContent=appLanguage==='ja'?'録音を確認してから共有室に投稿してください。':(message || '들어본 뒤 나눔방에 올려 주세요.');
+  status.style.display='block';status.textContent=appLanguage==='ja'?'録音を確認してから録音室に投稿してください。':(message || '들어본 뒤 녹음방에 올려 주세요.');
 }
 function downloadRecording() {
   if (!pendingRecording) return;
@@ -324,7 +324,7 @@ async function toggleRecord() {
         if(wakeLock){try{await wakeLock.release();}catch(_){}wakeLock=null;}
         const blob=new Blob(audioChunks,{type:mediaRecorder.mimeType||audioChunks[0]?.type||'audio/webm'});
         if (!blob.size) {status.textContent='녹음 데이터가 없습니다. 다시 시도해 주세요.';status.style.display='block';btn.disabled=false;btn.innerText=ui('🎙 녹음 시작','🎙 録音開始');return;}
-        pendingRecording={blob,day:recordStartDay,user:recordStartUser,duration:seconds,audioUrl:null,audioPublicId:null};
+        pendingRecording={blob,day:recordStartDay,user:recordStartUser,duration:seconds,recordedAt:new Date(recordingStartedAt),audioUrl:null,audioPublicId:null};
         try {await savePending();showReview('녹음이 기기에 임시 저장되었습니다. 들어본 뒤 올려 주세요.');}
         catch(err){showReview('⚠️ 기기 저장 실패: 반드시 파일 저장 버튼으로 백업하세요. '+err.message);}
       };
@@ -371,7 +371,7 @@ async function retryUploadRecording() {
     if(!item.recordId){item.recordId='reading_'+Date.now()+'_'+Math.random().toString(36).slice(2);item.uploadCreatedAt=new Date();await savePending();}
     await db.collection('readings').doc(item.recordId).set({
       userName:item.user,day:item.day,audioUrl:item.audioUrl,audioPublicId:item.audioPublicId,
-      duration:Math.floor(item.duration/60)+'분 '+item.duration%60+'초',amenCount:0,
+      duration:Math.floor(item.duration/60)+'분 '+item.duration%60+'초',recordedAt:item.recordedAt || item.uploadCreatedAt || new Date(),amenCount:0,
       createdAt:item.uploadCreatedAt || new Date()
     });
     try {await clearPending();} catch(err){console.warn('임시 녹음 정리 실패:',err);}
@@ -379,7 +379,7 @@ async function retryUploadRecording() {
     if(reviewUrl){URL.revokeObjectURL(reviewUrl);reviewUrl=null;}
     document.getElementById('review-audio').removeAttribute('src');
     showRecordingActions(false);
-    status.textContent=ui('🎉 나눔방에 등록되었습니다!','🎉 共有室に投稿しました！');
+    status.textContent=ui('🎉 녹음방에 등록되었습니다!','🎉 録音室に投稿しました！');
     const btn=document.getElementById('record-btn');btn.disabled=false;btn.innerText=ui('🎙 녹음 시작','🎙 録音開始');
   } catch(err){status.textContent=ui('⚠️ 업로드 실패. 녹음은 기기에 임시 보관 중입니다. 재시도하거나 파일을 저장하세요.','⚠️ アップロードに失敗しました。録音は端末に一時保存されています。再試行またはファイルを保存してください。')+' ('+err.message+')';}
   finally{uploadBusy=false;uploadBtn.disabled=false;}
@@ -416,7 +416,14 @@ db.collection("readings").orderBy("createdAt", "desc").onSnapshot(snapshot => {
     nameEl.innerText = item.userName;
     const subEl = document.createElement("div");
     subEl.className = "card-sub";
-    subEl.innerText = item.day + "일차 전체 완료 (" + (item.duration || "") + ")";
+    const recordedDate = item.recordedAt?.toDate?.() || item.createdAt?.toDate?.();
+      const recordedTime = recordedDate instanceof Date && !Number.isNaN(recordedDate.getTime())
+        ? recordedDate.toLocaleTimeString(appLanguage === 'ja' ? 'ja-JP' : 'ko-KR', {hour:'numeric',minute:'2-digit'}) : '';
+      const timeLabel = item.recordedAt ? ui('녹음 시각', '録音時刻') : ui('등록 시각', '投稿時刻');
+      const durationLabel = item.duration ? ui('녹음 길이', '録音時間') + ': ' + item.duration : '';
+      subEl.innerText = item.day + ui('일차 전체 완료', '日目 全部完了') + '\n' +
+        [recordedTime ? timeLabel + ': ' + recordedTime : '', durationLabel].filter(Boolean).join(' · ');
+      subEl.style.whiteSpace = 'pre-line';
     info.appendChild(nameEl);
     info.appendChild(subEl);
 
@@ -471,39 +478,44 @@ function renderChurchSummary(memberMap) {
   document.getElementById('church-summary-note').textContent =
     ui('전체 30명은 임시 기준입니다. 실제 미완료 인원은 등록 교인 명단을 기준으로 집계해야 합니다. 기록상 이름 ', '30名は仮の基準です。正確な未完了人数には会員名簿が必要です。記録上の名前は ') + names.length + ui('명.','名です。');
 }
-function previewReadingReminder() {
-  const el = document.getElementById('reminder-preview');
-  el.hidden = !el.hidden;
-  if (!el.hidden) el.textContent =
-    '오전 6시 (전체)\n오늘의 말씀이 준비되었습니다. 오늘도 말씀과 함께 하루를 시작하세요.\n\n' +
-    '오후 8시 (미완료자)\n오늘 통독이 아직 완료되지 않았습니다. 편안한 시간에 말씀을 읽어보세요.\n\n' +
-    '자정 12시 (미완료자)\n오늘 통독이 아직 완료되지 않았습니다. 여기서 멈추면 안 됩니다. 하나님은 지금 당신을 만나고 싶어하십니다.';
-}
-
-// 푸시 알림은 공개 VAPID 키, Service Worker 및 서버 예약 함수 배포 후 활성화됩니다.
-const PUSH_VAPID_PUBLIC_KEY = ''; // Firebase/웹푸시 설정 후 공개키 입력
-async function enableReadingNotifications() {
-  const status = document.getElementById('push-status');
-  if (!PUSH_VAPID_PUBLIC_KEY) {
-    status.textContent = '알림 서버 설정 전입니다. 아직 신청할 수 없습니다.';
-    return;
+  function previewReadingReminder() {
+    const el = document.getElementById('reminder-preview');
+    el.hidden = !el.hidden;
+    if (!el.hidden) el.textContent =
+      '오전 6시 (전날 완료)\n📖 성경 말씀이 업데이트되었습니다. 오늘 하루도 말씀으로 살아갑시다.\n\n' +
+      '오전 6시 (전날 미완료)\n🌱 어제 성경 통독을 하지 않으셨습니다. 괜찮아요. 오늘 다시 시작합시다. 오늘의 말씀도 업데이트되었습니다.\n\n' +
+      '오후 8시 (당일 미완료)\n🌙 아직 성경 통독이 완료되지 않았습니다. 아직 늦지 않았어요. 하나님께 한 걸음 다가섭시다.\n\n' +
+      '자정 (당일 미완료)\n🙏 아직 성경 통독이 완료되지 않았습니다. 하나님의 일보다 우선되어야 할 일은 없습니다.';
   }
-  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-    status.textContent = '이 기기에서는 웹 푸시 알림을 사용할 수 없습니다.';return;
+  // FCM 수신 기기 준비 단계. 발송 서버/기기 매핑은 아직 연결하지 않았습니다.
+  const PUSH_VAPID_PUBLIC_KEY = 'BLrsJ6BT1d9Gq05BJQ3k8C_rZ5EX4a1YyPuIHrEqjs_8RZO4pcKOkZM3w7IY6L86cMhIBa1iCQdJMdB-pBgN-cY';
+  async function enableReadingNotifications() {
+    const status = document.getElementById('push-status');
+    const button = document.getElementById('enable-push-btn');
+    if (!('serviceWorker' in navigator) || !('Notification' in window) || !('PushManager' in window) || !firebase.messaging) {
+      status.textContent = ui('이 기기에서는 웹 푸시 알림을 지원하지 않습니다. iPhone은 홈 화면에 앱을 추가한 뒤 실행해 주세요.', 'この端末ではWebプッシュに対応していません。iPhoneはホーム画面からアプリを開いてください。');
+      return;
+    }
+    button.disabled = true;
+    status.textContent = ui('알림 권한을 확인하는 중입니다...', '通知の許可を確認中...');
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        status.textContent = ui('알림 권한이 허용되지 않았습니다. 기기 설정에서 허용해 주세요.', '通知が許可されていません。端末の設定を確認してください。');
+        return;
+      }
+      // 기존 PWA 서비스 워커(sw.js)의 범위를 침범하지 않는 별도 FCM 워커.
+      const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', {scope:'./fcm-push/'});
+      const messaging = firebase.messaging();
+      const token = await messaging.getToken({vapidKey:PUSH_VAPID_PUBLIC_KEY,serviceWorkerRegistration:registration});
+      if (!token) throw new Error('FCM registration token was not returned');
+      // 로그인/관리자 보안 규칙이 마련되기 전까지 토큰을 공개 Firestore에 쓰지 않습니다.
+      status.textContent = ui('✅ 이 기기의 알림 수신 준비가 완료되었습니다. 실제 정기 알림은 발송 서버 연결 후 시작됩니다.', '✅ この端末の通知受信準備が完了しました。定期通知は送信サーバー接続後に開始します。');
+    } catch (err) {
+      console.error('FCM setup failed:', err);
+      status.textContent = ui('알림 등록 실패: ', '通知登録失敗: ') + (err.message || String(err));
+    } finally { button.disabled = false; }
   }
-  try {
-    const permission = await Notification.requestPermission();
-    if (permission !== 'granted') {status.textContent='알림 권한이 허용되지 않았습니다.';return;}
-    const registration = await navigator.serviceWorker.register('./push-sw.js');
-    const key = PUSH_VAPID_PUBLIC_KEY.replace(/-/g,'+').replace(/_/g,'/');
-    const bytes = Uint8Array.from(atob(key.padEnd(Math.ceil(key.length/4)*4,'=')), c=>c.charCodeAt(0));
-    const subscription = await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
-    // 사용자 인증/보안 규칙이 적용되기 전에는 구독 정보를 서버에 저장하지 않습니다.
-    status.textContent='알림 권한이 설정되었습니다. 교인 계정 인증과 서버 등록 연동이 필요합니다.';
-    console.info('Push subscription ready:', Boolean(subscription));
-  } catch(err) {status.textContent='알림 신청 실패: '+err.message;}
-}
-
 function renderReal365Status(memberMap) {
   const container = document.getElementById("status-list");
   container.innerHTML = "";

@@ -199,7 +199,7 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
 <strong data-i18n-ja="録音を確認してください" data-i18n-ko="녹음을 확인해 주세요">녹음을 확인해 주세요</strong>
 <audio controls="" id="review-audio" preload="metadata"></audio>
 <div class="review-buttons">
-<button data-i18n-ja="✅ 共有室に投稿" data-i18n-ko="✅ 나눔방에 올리기" id="retry-upload-btn" onclick="retryUploadRecording()" type="button">✅ 나눔방에 올리기</button>
+<button data-i18n-ja="✅ 録音室に投稿" data-i18n-ko="✅ 녹음방에 올리기" id="retry-upload-btn" onclick="retryUploadRecording()" type="button">✅ 녹음방에 올리기</button>
 <button data-i18n-ja="💾 ファイル保存" data-i18n-ko="💾 파일 저장" id="download-recording-btn" onclick="downloadRecording()" type="button">💾 파일 저장</button>
 <button data-i18n-ja="🔄 録り直す" data-i18n-ko="🔄 다시 녹음" id="discard-recording-btn" onclick="discardRecording()" type="button">🔄 다시 녹음</button>
 </div>
@@ -232,7 +232,7 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
 <button data-i18n-ja="🔔 通知文を確認" data-i18n-ko="🔔 알림 문구 미리보기" id="preview-reminder-btn" onclick="previewReadingReminder()" type="button">🔔 알림 문구 미리보기</button>
 <p hidden="" id="reminder-preview" role="status"></p>
 <button data-i18n-ja="通知を有効にする" data-i18n-ko="내 휴대폰 알림 신청" id="enable-push-btn" onclick="enableReadingNotifications()" type="button">내 휴대폰 알림 신청</button>
-<p data-i18n-ja="サーバー設定後に通知を有効にできます." data-i18n-ko="서버 알림 설정 후 신청할 수 있습니다." id="push-status" role="status">서버 알림 설정 후 신청할 수 있습니다.</p>
+<p data-i18n-ja="サーバー設定後に通知を有効にできます." data-i18n-ko="알림 수신 등록을 먼저 진행해 주세요. 실제 발송은 아직 준비 중입니다." id="push-status" role="status">알림 수신 등록을 먼저 진행해 주세요. 실제 발송은 아직 준비 중입니다.</p>
 </div>
 </section>
 <div id="status-list"></div>
@@ -259,6 +259,7 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
 <script src="bible_data.js"></script>
 <script src="bible_data_ja.js"></script>
 <script src="plan2027.js"></script>
-<script src="app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+  <script src="app.js?v=20261222-push1"></script>
 </body>
 </html>
