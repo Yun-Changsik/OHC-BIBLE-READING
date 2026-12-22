@@ -1,0 +1,29 @@
+name: OHC Daily Bible Notification
+
+on:
+  schedule:
+    # UTC 기준 시간 (일본/한국 표준시 JST/KST = UTC + 9시간)
+    - cron: '0 21 * * *' # 매일 오전 6:00 (JST)
+    - cron: '0 11 * * *' # 매일 오후 8:00 (JST)
+    - cron: '0 15 * * *' # 매일 자정 0:00 (JST)
+  workflow_dispatch:     # GitHub Actions 탭에서 수동으로 즉시 테스트할 수 있는 버튼 추가
+
+jobs:
+  send-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install firebase-admin
+        run: npm install firebase-admin
+
+      - name: Run notification script
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node send-notifications.js
