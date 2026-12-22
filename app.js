@@ -20,20 +20,16 @@ function getMyDeviceId() {
   }
   return id;
 }
-async function deleteRecording(docId, storagePath) {
+async function deleteRecording(docId) {
   if (!confirm(ui('정말 이 녹음을 삭제하시겠습니까?', '本当にこの録音を削除しますか？'))) return;
   try {
-    // 1. Storage 음성 파일 삭제 (경로가 저장된 경우)
-    if (storagePath) {
-      await firebase.storage().ref(storagePath).delete().catch(() => {});
-    }
-    // 2. Firestore 문서 삭제
-    await firebase.firestore().collection('readings').doc(docId).delete();
+    await db.collection('readings').doc(docId).delete();
     alert(ui('삭제되었습니다.', '削除されました。'));
   } catch (e) {
     alert(ui('삭제 실패: ', '削除失敗: ') + e.message);
   }
 }
+
 
 
 
@@ -398,11 +394,13 @@ async function retryUploadRecording() {
     }
     // 재시도 때 동일한 Firestore 문서 ID를 사용하여 중복 기록을 줄입니다.
     if(!item.recordId){item.recordId='reading_'+Date.now()+'_'+Math.random().toString(36).slice(2);item.uploadCreatedAt=new Date();await savePending();}
-    await db.collection('readings').doc(item.recordId).set({
+      await db.collection('readings').doc(item.recordId).set({
       userName:item.user,day:item.day,audioUrl:item.audioUrl,audioPublicId:item.audioPublicId,
+      deviceId: getMyDeviceId(),
       duration:Math.floor(item.duration/60)+'분 '+item.duration%60+'초',recordedAt:item.recordedAt || item.uploadCreatedAt || new Date(),amenCount:0,
       createdAt:item.uploadCreatedAt || new Date()
     });
+
     try {await clearPending();} catch(err){console.warn('임시 녹음 정리 실패:',err);}
     pendingRecording=null;
     if(reviewUrl){URL.revokeObjectURL(reviewUrl);reviewUrl=null;}
@@ -456,6 +454,9 @@ db.collection("readings").orderBy("createdAt", "desc").onSnapshot(snapshot => {
     info.appendChild(nameEl);
     info.appendChild(subEl);
 
+        const btnGroup = document.createElement("div");
+    btnGroup.style.cssText = "display: flex; gap: 6px; align-items: center;";
+
     const amenBtn = document.createElement("button");
     amenBtn.className = "btn-amen";
     amenBtn.innerText = "🙏 " + (item.amenCount || 0);
@@ -464,9 +465,18 @@ db.collection("readings").orderBy("createdAt", "desc").onSnapshot(snapshot => {
         amenCount: firebase.firestore.FieldValue.increment(1)
       });
     };
+    btnGroup.appendChild(amenBtn);
+
+    if (item.deviceId && item.deviceId === getMyDeviceId()) {
+      const delBtn = document.createElement("button");
+      delBtn.innerText = ui("삭제", "削除");
+      delBtn.style.cssText = "background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; border-radius:8px; padding:6px 10px; font-size:14px; font-weight:bold; cursor:pointer;";
+      delBtn.onclick = () => deleteRecording(docId);
+      btnGroup.appendChild(delBtn);
+    }
 
     top.appendChild(info);
-    top.appendChild(amenBtn);
+    top.appendChild(btnGroup);
     card.appendChild(top);
 
     const audio = document.createElement("audio");
