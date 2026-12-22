@@ -692,16 +692,17 @@ function updateAdminUI() {
   if (!panel || !btn) return;
   if (isAdminMode) {
     panel.style.display = 'block';
-    btn.innerText = '🔓 관리자 모드 종료';
+    btn.innerText = '🔓';
     btn.style.background = '#fef3c7';
     btn.style.color = '#b45309';
   } else {
     panel.style.display = 'none';
-    btn.innerText = '🔒 관리자 모드';
-    btn.style.background = '#f1f5f9';
-    btn.style.color = '#64748b';
+    btn.innerText = '🔒';
+    btn.style.background = 'rgba(255,255,255,0.2)';
+    btn.style.color = 'inherit';
   }
 }
+
 
 function toggleAdminMode() {
   if (isAdminMode) {

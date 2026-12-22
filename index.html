@@ -160,19 +160,22 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
 </style>
 </head>
 <body>
-<header class="ohc-header" style="padding: 12px 14px;">
-  <h1 data-i18n-ja="2027年 OHC 聖書通読 _ 私たちは止まらない。" data-i18n-ko="2027년 OHC 성경통독 _ 우리는 멈추지 않는다." style="font-size: 18px; font-weight: 800; line-height: 1.35; margin: 0 0 10px 0;">2027년 OHC 성경통독 _ 우리는 멈추지 않는다.</h1>
-  <div class="header-meta" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-    <div id="day-indicator" style="font-size: 16px; font-weight: 700; opacity: 0.98;">1일차 (1월 1일)</div>
-    <div class="header-actions" style="display: flex; align-items: center; gap: 6px;">
+<header class="ohc-header" style="height: auto !important; min-height: auto !important; padding: 14px 12px 12px 12px; display: flex; flex-direction: column; gap: 10px;">
+  <h1 data-i18n-ja="2027年 OHC 聖書通読 _ 私たちは止まらない。" data-i18n-ko="2027년 OHC 성경통독 _ 우리는 멈추지 않는다." style="font-size: 17px; font-weight: 800; line-height: 1.3; margin: 0; white-space: normal; word-break: keep-all;">2027년 OHC 성경통독 _ 우리는 멈추지 않는다.</h1>
+  <div class="header-meta" style="display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%;">
+    <div id="day-indicator" style="font-size: 15px; font-weight: 700; white-space: nowrap;">1일차 (1월 1일)</div>
+    <div class="header-actions" style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
       <label class="sr-only" for="language-select">언어 / 言語</label>
-      <select aria-label="언어 / 言語" id="language-select" onchange="setAppLanguage(this.value)" style="padding: 5px 8px; border-radius: 8px; font-size: 14px; font-weight: 600;">
+      <select aria-label="언어 / 言語" id="language-select" onchange="setAppLanguage(this.value)" style="padding: 4px 6px; border-radius: 7px; font-size: 13px; font-weight: 600; height: 30px;">
         <option value="ko">한국어</option>
         <option value="ja">日本語</option>
       </select>
-      <button class="user-btn" data-i18n-ja="👤 名前設定" data-i18n-ko="👤 이름 설정" id="user-name-btn" onclick="changeUserName()" style="padding: 5px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; white-space: nowrap;">👤 이름 설정</button>
-      <button id="admin-login-btn" onclick="toggleAdminMode()" title="관리자 모드" aria-label="관리자 모드" style="background: rgba(255,255,255,0.2); color: inherit; border: 1px solid rgba(255,255,255,0.35); border-radius: 8px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; padding: 0;">🔒</button>
+      <button class="user-btn" data-i18n-ja="👤 名前設定" data-i18n-ko="👤 이름 설정" id="user-name-btn" onclick="changeUserName()" style="padding: 4px 8px; border-radius: 7px; font-size: 13px; font-weight: 600; height: 30px; white-space: nowrap; max-width: 95px; overflow: hidden; text-overflow: ellipsis;">👤 이름 설정</button>
+      <button id="admin-login-btn" onclick="toggleAdminMode()" title="관리자 모드" aria-label="관리자 모드" style="background: rgba(255,255,255,0.2); color: inherit; border: 1px solid rgba(255,255,255,0.35); border-radius: 7px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; padding: 0; flex-shrink: 0;">🔒</button>
     </div>
+  </div>
+</header>
+
   </div>
 </header>
 <section id="today-reading-summary" aria-live="polite"><strong data-i18n-ko="오늘 읽어야 할 성경" data-i18n-ja="今日読む聖書">오늘 읽어야 할 성경</strong><div id="today-reading-books">읽기 계획을 불러오는 중...</div></section>
@@ -311,7 +314,7 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
   </div>
 </div>
 
-<script src="app.js?v=20261223-ui1"></script>
+<script src="app.js?v=20261223-ui2"></script>
 
 
 </body>
