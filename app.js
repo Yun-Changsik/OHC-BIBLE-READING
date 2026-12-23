@@ -187,7 +187,7 @@ async function initKuroshiro() {
     kuroshiroInstance = new KuroshiroClass();
 
     await kuroshiroInstance.init(new KuromojiAnalyzer({
-      dictPath: "https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/"
+      dictPath: "https://unpkg.com/kuromoji@0.1.2/dict/"
     }));
     isKuroshiroReady = true;
     if (appLanguage === 'ja' && isYomiganaOn) {
@@ -579,7 +579,7 @@ function renderChurchSummary(memberMap) {
   document.getElementById('church-rate').textContent = pct + '%';
   document.getElementById('church-summary-bar').style.width = pct + '%';
   document.getElementById('church-summary-note').textContent =
-    ui('전체 30명은 임시 기준입니다. 실제 미완료 인원은 등록 교인 명단을 기준으로 집계해야 합니다. 기록상 이름 ', '30名は仮の基準です。正確な未完了人数には会員名簿が必要です。記録上の名前は ') + names.length + ui('명.','名です。');
+    ui('전체 30명은 임시 기준입니다. 실제 미완료 인원은 등록 교인 명단을 기준으로 집계해야 합니다. 기록상 이름 ', '30名は仮の基準です。正確な未完了人数には会員名簿が必要です。記録上の名前は ') + targetNames.length + ui('명.','名です。');
 }
   function previewReadingReminder() {
     const el = document.getElementById('reminder-preview');
