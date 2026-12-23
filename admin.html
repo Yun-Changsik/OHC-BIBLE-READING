@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OHC 교인 관리</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8fafc;color:#0f172a;font-family:system-ui,'Malgun Gothic',sans-serif}header{background:#1e3a8a;color:white;padding:18px}main{max-width:760px;margin:auto;padding:16px}.panel{background:white;border:1px solid #dbe3ee;border-radius:14px;padding:18px;margin-bottom:16px}h1{font-size:22px;margin:0}h2{font-size:19px;margin:0 0 12px}label{display:block;font-weight:700;font-size:14px;margin:12px 0 5px}input,select{width:100%;padding:12px;border:1px solid #94a3b8;border-radius:9px;font-size:16px}button{border:0;border-radius:9px;background:#1e3a8a;color:white;padding:12px 15px;font-size:15px;font-weight:700;cursor:pointer;min-height:42px}button.secondary{background:#e2e8f0;color:#0f172a}button.danger{background:#b91c1c}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.muted{font-size:13px;color:#475569;line-height:1.6}.member{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #e2e8f0}.member .details{min-width:0;flex:1}.member strong{display:block}.member small{color:#475569}.member button{padding:8px;min-height:36px}#notice{margin:12px 0;color:#1e40af;white-space:pre-wrap}#admin-area[hidden],#login-area[hidden]{display:none}#member-list{max-height:550px;overflow:auto}.badge{font-size:12px;background:#fef3c7;padding:4px 8px;border-radius:8px}a{color:#1e3a8a}@media(max-width:380px){.member{flex-wrap:wrap}.member button{flex:1}}</style>
+</head><body><header><h1>OHC 교인 관리</h1><div style="font-size:13px">관리자 전용 · Firebase 계정 인증</div></header>
+<main><p id="notice" role="status" aria-live="polite">관리자 계정을 확인하는 중입니다.</p>
+<section id="login-area" class="panel" hidden><h2>관리자 로그인</h2><label for="email">관리자 이메일</label><input id="email" type="email" autocomplete="username"><label for="password">비밀번호</label><input id="password" type="password" autocomplete="current-password"><p class="muted">Firebase Authentication에 등록되고 관리자 권한(custom claim)이 부여된 계정만 교인을 관리할 수 있습니다.</p><button type="button" id="login-btn">로그인</button></section>
+<div id="admin-area" hidden><section class="panel"><div class="row"><h2 style="flex:3">등록 교인 <span id="member-count">0</span>명</h2><button type="button" class="secondary" id="logout-btn">로그아웃</button></div><p class="muted">참여 중인 교인만 전체 통독 인원으로 계산합니다. 이름과 직분을 수정해도 고유 회원 ID는 유지됩니다.</p><label for="search">교인 검색</label><input id="search" placeholder="이름 또는 직분"><div id="member-list"></div></section>
+<section class="panel"><h2 id="form-title">교인 추가</h2><form id="member-form"><label for="member-name">이름</label><input id="member-name" maxlength="50" required placeholder="예: 김철수"><label for="member-role">직분</label><input id="member-role" maxlength="50" placeholder="예: 장로"><label for="member-active">참여 상태</label><select id="member-active"><option value="true">참여 중</option><option value="false">참여 중지</option></select><div class="row" style="margin-top:14px"><button type="submit" id="save-btn">저장</button><button type="button" class="secondary" id="cancel-btn">입력 취소</button></div></form></section></div>
+<p class="muted">보안: 교인 정보는 Firestore <code>members</code>에 저장됩니다. 아래 파일에 포함된 보안 규칙을 배포하기 전에는 사용하지 마세요. 이메일/비밀번호를 소스코드에 넣지 마세요.</p></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(() => {
+'use strict';
+const config={apiKey:'AIzaSyAM3a4pZyL3b9tzb2ciQ5srmfyfNcaVJBo',authDomain:'ohc-bible-reading.firebaseapp.com',projectId:'ohc-bible-reading',appId:'1:215577869322:web:4a2c4881aec04ada5733f3'};
+if(!firebase.apps.length)firebase.initializeApp(config);
+const auth=firebase.auth(),db=firebase.firestore();
+const $=id=>document.getElementById(id);
+let members=[],editingId=null,unsubscribe=null;
+function message(text){$('notice').textContent=text;}
+function resetForm(){editingId=null;$('member-form').reset();$('form-title').textContent='교인 추가';$('save-btn').textContent='저장';}
+function render(){
+ const term=$('search').value.trim().toLowerCase();
+ $('member-count').textContent=members.filter(m=>m.active).length;
+ const list=$('member-list');list.replaceChildren();
+ const filtered=members.filter(m=>(m.name+' '+m.role).toLowerCase().includes(term));
+ if(!filtered.length){const p=document.createElement('p');p.className='muted';p.textContent='표시할 교인이 없습니다.';list.appendChild(p);return;}
+ filtered.forEach(m=>{
+  const row=document.createElement('div');row.className='member';
+  const info=document.createElement('div');info.className='details';
+  const name=document.createElement('strong');name.textContent=m.name+' '+(m.role||'');
+  const status=document.createElement('small');status.textContent=m.active?'참여 중':'참여 중지';info.append(name,status);
+  const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='수정';edit.addEventListener('click',()=>{
+   editingId=m.id;$('member-name').value=m.name;$('member-role').value=m.role||'';$('member-active').value=String(m.active);$('form-title').textContent='교인 수정';$('save-btn').textContent='수정 저장';$('member-name').focus();
+  });
+  row.append(info,edit);list.appendChild(row);
+ });
+}
+$('search').addEventListener('input',render);
+$('cancel-btn').addEventListener('click',resetForm);
+$('member-form').addEventListener('submit',async e=>{
+ e.preventDefault();const name=$('member-name').value.trim(),role=$('member-role').value.trim();if(!name){message('이름을 입력해 주세요.');return;}
+ const duplicate=members.some(m=>m.id!==editingId && m.name===name && (m.role||'')===role);
+ if(duplicate){message('같은 이름과 직분의 교인이 이미 있습니다.');return;}
+ $('save-btn').disabled=true;
+ try{
+  const payload={name,role,active:$('member-active').value==='true',updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+  if(editingId)await db.collection('members').doc(editingId).update(payload);
+  else await db.collection('members').add({...payload,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  resetForm();message('교인 정보가 저장되었습니다.');
+ }catch(err){message('저장 실패: '+err.message);}finally{$('save-btn').disabled=false;}
+});
+$('login-btn').addEventListener('click',async()=>{
+ $('login-btn').disabled=true;
+ try{await auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value);$('password').value='';}
+ catch(err){message('로그인 실패: '+err.message);}finally{$('login-btn').disabled=false;}
+});
+$('logout-btn').addEventListener('click',()=>auth.signOut());
+auth.onAuthStateChanged(async user=>{
+ if(unsubscribe){unsubscribe();unsubscribe=null;}
+ $('admin-area').hidden=true;$('login-area').hidden=true;
+ if(!user){$('login-area').hidden=false;message('관리자 계정으로 로그인해 주세요.');return;}
+ try{
+  const token=await user.getIdTokenResult(true);
+  if(token.claims.admin!==true){message('로그인한 계정에는 관리자 권한이 없습니다.');$('login-area').hidden=false;await auth.signOut();return;}
+  $('admin-area').hidden=false;message('관리자 로그인 완료');
+  unsubscribe=db.collection('members').orderBy('name').onSnapshot(snap=>{
+   members=snap.docs.map(d=>({id:d.id,...d.data()}));render();
+  },err=>message('교인 목록 읽기 실패: '+err.message));
+ }catch(err){message('권한 확인 실패: '+err.message);$('login-area').hidden=false;}
+});
+})();
+</script></body></html>
