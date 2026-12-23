@@ -189,8 +189,8 @@ async function initKuroshiro() {
         kuroshiroInstance = new KuroshiroClass();
 
         await kuroshiroInstance.init(new KuromojiAnalyzer({
-            dicPath: "https://cdn.jsdelivr.net/gh/takuyaa/kuromoji.js@master/dict/",
-            dictPath: "https://cdn.jsdelivr.net/gh/takuyaa/kuromoji.js@master/dict/"
+            dicPath: "./node_modules/kuromoji/dict/",
+            dictPath: "./node_modules/kuromoji/dict/"
         }));
 
         isKuroshiroReady = true;
