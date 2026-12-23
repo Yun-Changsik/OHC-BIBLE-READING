@@ -185,7 +185,7 @@ async function initKuroshiro() {
   try {
     kuroshiroInstance = new Kuroshiro();
     await kuroshiroInstance.init(new KuromojiAnalyzer({
-      dictPath: "https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict"
+      dictPath: "https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/"
     }));
     isKuroshiroReady = true;
     if (appLanguage === 'ja' && isYomiganaOn) {
