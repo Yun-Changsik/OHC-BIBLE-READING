@@ -175,8 +175,53 @@ function updateTodayReadingSummary() {
   const plan=getPlanForDay(getReadingDayInfo().day);
   el.textContent=[plan.otTitle,plan.ntTitle,plan.psTitle].filter(Boolean).map(translatePassageTitle).join(' / ');
 }
-function renderPassage() {
+// --- 요미가나(후리가나) 변환기 설정 ---
+let kuroshiroInstance = null;
+let isKuroshiroReady = false;
+let isYomiganaOn = localStorage.getItem('ohc_yomigana') === 'true';
+
+async function initKuroshiro() {
+  if (kuroshiroInstance || typeof Kuroshiro === 'undefined') return;
+  try {
+    kuroshiroInstance = new Kuroshiro();
+    await kuroshiroInstance.init(new KuromojiAnalyzer({
+      dictPath: "https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict"
+    }));
+    isKuroshiroReady = true;
+    if (appLanguage === 'ja' && isYomiganaOn) {
+      renderPassage();
+    }
+  } catch (e) {
+    console.warn('요미가나 사전 로딩 실패:', e);
+  }
+}
+
+function updateYomiganaUI() {
+  const btn = document.getElementById('yomigana-btn');
+  const body = document.getElementById('passage-body');
+  if (btn) {
+    btn.style.display = appLanguage === 'ja' ? 'inline-block' : 'none';
+    btn.innerText = isYomiganaOn ? 'ふりがな ON' : 'ふりがな OFF';
+    btn.style.background = isYomiganaOn ? '#dbeafe' : '#ffffff';
+    btn.style.borderColor = isYomiganaOn ? '#3b82f6' : '#cbd5e1';
+  }
+  if (body) {
+    body.classList.toggle('yomigana-on', appLanguage === 'ja' && isYomiganaOn);
+  }
+}
+
+function toggleYomigana() {
+  isYomiganaOn = !isYomiganaOn;
+  try { localStorage.setItem('ohc_yomigana', String(isYomiganaOn)); } catch (_) {}
+  updateYomiganaUI();
+  if (isYomiganaOn) renderPassage();
+}
+// -------------------------------------
+
+async function renderPassage() {
   updateTodayReadingSummary();
+  updateYomiganaUI();
+
   const plan = getPlanForDay(currentDay);
   const dateObj = new Date(READING_YEAR, 0, currentDay);
   const dateStr = (dateObj.getMonth() + 1) + "월 " + dateObj.getDate() + "일";
@@ -204,11 +249,26 @@ function renderPassage() {
       BIBLE_DATA[c.book][c.chapter - 1].forEach((verse,idx)=>{fullText += (idx+1)+' '+verse+'\n\n';});
     } else fullText += '성경 데이터를 불러오는 중입니다...\n\n';
   });
-  document.getElementById('passage-body').innerText = fullText;
+
+  const bodyEl = document.getElementById('passage-body');
+
+  if (appLanguage === 'ja' && isYomiganaOn) {
+    if (!isKuroshiroReady) {
+      bodyEl.innerText = fullText;
+      initKuroshiro();
+    } else {
+      const converted = await kuroshiroInstance.convert(fullText, { mode: "furigana", to: "hiragana" });
+      bodyEl.innerHTML = converted.replace(/\n/g, '<br>');
+    }
+  } else {
+    bodyEl.innerText = fullText;
+  }
+
   const area = document.getElementById('bible-scroll-area');
   const saved = Number(sessionStorage.getItem('ohc_scroll_' + currentDay + '_' + currentPart));
   area.scrollTop = Number.isFinite(saved) && saved >= 0 ? saved : 0;
 }
+
 
 function selectPart(partIdx, btn) {
   saveReadingPosition();

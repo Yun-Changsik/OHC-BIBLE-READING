@@ -8,6 +8,8 @@
 <link href="manifest.json" rel="manifest"/>
 <meta content="#1e3a8a" name="theme-color"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
+<script src="https://cdn.jsdelivr.net/npm/kuroshiro@1.2.0/dist/kuroshiro.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/kuroshiro-analyzer-kuromoji@1.1.0/dist/kuroshiro-analyzer-kuromoji.min.js"></script>
 <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Malgun Gothic', -apple-system, sans-serif; }
     body { background-color: #f8fafc; color: #0f172a; display: flex; flex-direction: column; height: 100vh; }
@@ -157,6 +159,19 @@ header.ohc-header #day-indicator {display:block;flex:1;align-self:center;line-he
 header.ohc-header .header-actions {display:flex;flex:none;align-items:center;justify-content:flex-end;align-self:center;gap:6px;}
 header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-height:32px;max-height:32px;margin:0;box-sizing:border-box;}
 @media(max-width:380px){header.ohc-header{padding:7px 8px}header.ohc-header h1{font-size:10px;letter-spacing:-0.5px}header.ohc-header .header-actions{gap:4px}}
+/* 기본 상태: 요미가나 숨김 */
+#passage-body rt { display: none; }
+
+/* 켜졌을 때: 요미가나 표시 */
+#passage-body.yomigana-on rt {
+  display: ruby-text;
+  font-size: 0.55em;
+  color: #475569;
+  font-weight: normal;
+}
+
+#passage-body ruby { ruby-align: center; }
+
 </style>
 </head>
 <body>
@@ -196,6 +211,8 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
 <button aria-label="본문 글자 작게" data-i18n-ja="小さく" data-i18n-ko="가−" onclick="changeBibleFontSize(-2)" type="button">가−</button>
 <span aria-live="polite" id="font-size-indicator">25px</span>
 <button aria-label="본문 글자 크게" data-i18n-ja="大きく" data-i18n-ko="가＋" onclick="changeBibleFontSize(2)" type="button">가＋</button>
+<button id="yomigana-btn" onclick="toggleYomigana()" type="button" style="display:none; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; background:#fff; font-size:14px; cursor:pointer; margin-left:6px;">ふりがな OFF</button>
+
 </div>
 </div>
 <div class="title-text" id="passage-title">창세기 1~2장</div>
