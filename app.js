@@ -189,8 +189,10 @@ async function initKuroshiro() {
         kuroshiroInstance = new KuroshiroClass();
 
         await kuroshiroInstance.init(new KuromojiAnalyzer({
-            dicPath: "https://cdn.jsdelivr.net/gh/takuyaa/kuromoji.js@master/dict"
+            dicPath: "https://cdn.jsdelivr.net/gh/takuyaa/kuromoji.js@master/dict/",
+            dictPath: "https://cdn.jsdelivr.net/gh/takuyaa/kuromoji.js@master/dict/"
         }));
+
         isKuroshiroReady = true;
         if (appLanguage === 'ja' && isYomiganaOn) {
             renderPassage();
