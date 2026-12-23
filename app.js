@@ -239,22 +239,36 @@ async function renderPassage() {
   let chapters = new Array();
   if (currentPart === 0) { title = plan.otTitle; chapters = plan.otChapters; }
   else if (currentPart === 1) { title = plan.ntTitle; chapters = plan.ntChapters; }
-  else { title = plan.psTitle; chapters = plan.psChapters; }
+  else if (currentPart === 2) { title = plan.psTitle; chapters = plan.psChapters; }
+  else if (currentPart === 3) {
+    const entry = typeof DAILY_BIBLE_2027 !== 'undefined' ? DAILY_BIBLE_2027[currentDay] : null;
+    title = entry ? (appLanguage === 'ja' ? translatePassageTitle(entry.reference) : entry.reference) : ui('매일성경', '毎日の聖書');
+    if (entry) {
+      for (let chapter = entry.startChapter; chapter <= entry.endChapter; chapter++) {
+        chapters.push({book: entry.book, chapter: chapter,
+          fromVerse: chapter === entry.startChapter ? entry.startVerse : 1,
+          toVerse: chapter === entry.endChapter ? entry.endVerse : null});
+      }
+    }
+  }
 
   document.getElementById('passage-title').innerText = translatePassageTitle(title);
 
   let fullText = "";
+  if (currentPart === 3 && chapters.length === 0) {
+    fullText = ui('해당 날짜의 매일성경 본문이 아직 등록되지 않았습니다.', 'この日の聖書箇所はまだ登録されていません。');
+  }
   chapters.forEach(c => {
     const bookName = appLanguage === 'ja' ? (JP_BOOKS[c.book] || c.book) : c.book;
     fullText += '■ ' + bookName + ' ' + c.chapter + ui('장','章') + '\n\n';
     if (appLanguage === 'ja') {
       if (typeof BIBLE_DATA_JA !== 'undefined' && BIBLE_DATA_JA[c.book] && BIBLE_DATA_JA[c.book][c.chapter - 1]) {
-        BIBLE_DATA_JA[c.book][c.chapter - 1].forEach((verse,idx)=>{fullText += (idx+1)+' '+(verse.trim() ? verse : '【本文データ欠落：この節は表示できません】')+'\n\n';});
+        BIBLE_DATA_JA[c.book][c.chapter - 1].forEach((verse,idx)=>{if (idx+1 < (c.fromVerse || 1) || (c.toVerse && idx+1 > c.toVerse)) return; fullText += (idx+1)+' '+(String(verse).trim() ? verse : '【本文データ欠落：この節は表示できません】')+'\n\n';});
       } else {
         fullText += '日本語の聖書本文は準備中です。利用許諾済みの日本語聖書データが必要です。\n\n';
       }
     } else if (typeof BIBLE_DATA !== 'undefined' && BIBLE_DATA[c.book] && BIBLE_DATA[c.book][c.chapter - 1]) {
-      BIBLE_DATA[c.book][c.chapter - 1].forEach((verse,idx)=>{fullText += (idx+1)+' '+verse+'\n\n';});
+      BIBLE_DATA[c.book][c.chapter - 1].forEach((verse,idx)=>{if (idx+1 < (c.fromVerse || 1) || (c.toVerse && idx+1 > c.toVerse)) return; fullText += (idx+1)+' '+verse+'\n\n';});
     } else fullText += '성경 데이터를 불러오는 중입니다...\n\n';
   });
 

@@ -80,7 +80,7 @@
     header { padding: 7px 12px; min-height: 48px; }
     header h1 { font-size: 17px; }
     .user-btn { font-size: 12px; padding: 4px 8px; }
-    .part-btn { padding: 8px 4px; font-size: 15px; border-bottom-width: 3px; }
+    .part-btn { padding: 8px 2px; font-size: clamp(11px, 3.3vw, 15px); border-bottom-width: 3px; white-space: nowrap; }
     main { min-height: 0; padding: 10px 12px; padding-bottom: 118px; }
     .title-text { font-size: 20px; margin-bottom: 8px; padding-bottom: 6px; }
     .bible-text { font-size: var(--bible-font-size, 25px); line-height: 1.65; }
@@ -200,6 +200,7 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
 <button class="part-btn active" data-i18n-ja="1. 旧約" data-i18n-ko="1. 구약" onclick="selectPart(0, this)">1. 구약</button>
 <button class="part-btn" data-i18n-ja="2. 新約" data-i18n-ko="2. 신약" onclick="selectPart(1, this)">2. 신약</button>
 <button class="part-btn" data-i18n-ja="3. 詩編" data-i18n-ko="3. 시편" onclick="selectPart(2, this)">3. 시편</button>
+<button class="part-btn" data-i18n-ja="4. 毎日の聖書" data-i18n-ko="4. 매일성경" onclick="selectPart(3, this)">4. 매일성경</button>
 </div>
 <main id="bible-scroll-area">
 <div class="reading-toolbar">
@@ -295,6 +296,7 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
 <script src="bible_data.js"></script>
 <script src="bible_data_ja.js"></script>
 <script src="plan2027.js"></script>
+<script src="daily_bible.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
   <!-- 관리자 모드 진입 및 패널 -->
 <div style="text-align: center; margin: 30px 0 90px 0;">
@@ -332,7 +334,7 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
   </div>
 </div>
 
-<script src="app.js?v=20261223-ui6"></script>
+<script src="app.js?v=20261223-daily1"></script>
 
 
 </body>
