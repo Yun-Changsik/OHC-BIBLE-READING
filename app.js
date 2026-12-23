@@ -183,7 +183,9 @@ let isYomiganaOn = localStorage.getItem('ohc_yomigana') === 'true';
 async function initKuroshiro() {
   if (kuroshiroInstance || typeof Kuroshiro === 'undefined') return;
   try {
-    kuroshiroInstance = new Kuroshiro();
+        const KuroshiroClass = Kuroshiro.default || Kuroshiro;
+    kuroshiroInstance = new KuroshiroClass();
+
     await kuroshiroInstance.init(new KuromojiAnalyzer({
       dictPath: "https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/"
     }));
