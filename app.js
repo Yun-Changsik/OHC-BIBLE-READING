@@ -179,23 +179,27 @@ function updateTodayReadingSummary() {
 let kuroshiroInstance = null;
 let isKuroshiroReady = false;
 let isYomiganaOn = localStorage.getItem('ohc_yomigana') === 'true';
+let isKuroshiroLoading = false;
 
 async function initKuroshiro() {
-  if (kuroshiroInstance || typeof Kuroshiro === 'undefined') return;
-  try {
+    if (isKuroshiroReady || isKuroshiroLoading || typeof Kuroshiro === 'undefined') return;
+    isKuroshiroLoading = true;
+    try {
         const KuroshiroClass = Kuroshiro.default || Kuroshiro;
-    kuroshiroInstance = new KuroshiroClass();
+        kuroshiroInstance = new KuroshiroClass();
 
-    await kuroshiroInstance.init(new KuromojiAnalyzer({
-      dicPath: "https://cdn.jsdelivr.net/gh/takuyaa/kuromoji.js@master/dict/"
-    }));
-    isKuroshiroReady = true;
-    if (appLanguage === 'ja' && isYomiganaOn) {
-      renderPassage();
+        await kuroshiroInstance.init(new KuromojiAnalyzer({
+            dicPath: "https://cdn.jsdelivr.net/gh/takuyaa/kuromoji.js@master/dict"
+        }));
+        isKuroshiroReady = true;
+        if (appLanguage === 'ja' && isYomiganaOn) {
+            renderPassage();
+        }
+    } catch (e) {
+        console.warn('요미가나 사전 로딩 실패:', e);
+    } finally {
+        isKuroshiroLoading = false;
     }
-  } catch (e) {
-    console.warn('요미가나 사전 로딩 실패:', e);
-  }
 }
 
 function updateYomiganaUI() {
@@ -254,17 +258,20 @@ async function renderPassage() {
 
   const bodyEl = document.getElementById('passage-body');
 
-  if (appLanguage === 'ja' && isYomiganaOn) {
-    if (!isKuroshiroReady) {
-      bodyEl.innerText = fullText;
-      initKuroshiro();
+      if (appLanguage === 'ja' && isYomiganaOn) {
+        if (!isKuroshiroReady) {
+            bodyEl.innerText = '요미가나 사전을 불러오는 중입니다... (최초 1회 약 5~10초 소요)\n\n' + fullText;
+            initKuroshiro();
+        } else {
+            bodyEl.innerText = '요미가나를 변환하는 중입니다...\n\n' + fullText;
+            setTimeout(async () => {
+                const converted = await kuroshiroInstance.convert(fullText, { mode: "furigana", to: "hiragana" });
+                bodyEl.innerHTML = converted.replace(/\n/g, '<br>');
+            }, 50);
+        }
     } else {
-      const converted = await kuroshiroInstance.convert(fullText, { mode: "furigana", to: "hiragana" });
-      bodyEl.innerHTML = converted.replace(/\n/g, '<br>');
+        bodyEl.innerText = fullText;
     }
-  } else {
-    bodyEl.innerText = fullText;
-  }
 
   const area = document.getElementById('bible-scroll-area');
   const saved = Number(sessionStorage.getItem('ohc_scroll_' + currentDay + '_' + currentPart));
