@@ -203,6 +203,7 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
 <button class="part-btn" data-i18n-ja="2. 新約" data-i18n-ko="2. 신약" onclick="selectPart(1, this)">2. 신약</button>
 <button class="part-btn" data-i18n-ja="3. 詩編" data-i18n-ko="3. 시편" onclick="selectPart(2, this)">3. 시편</button>
 <button class="part-btn" data-i18n-ja="4. 毎日の聖書" data-i18n-ko="4. 매일성경" onclick="selectPart(3, this)">4. 매일성경</button>
+<button class="part-btn" data-i18n-ja="5. 聖書全体" data-i18n-ko="5. 성경전체" onclick="selectPart(4, this)">5. 성경전체</button>
 </div>
 <main id="bible-scroll-area">
 <div class="reading-toolbar">
@@ -219,6 +220,13 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
 
 </div>
 </div>
+<div id="full-bible-controls" style="display:none; align-items:center; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+  <select id="full-bible-book" onchange="onFullBibleBookChange()" style="padding:6px 8px; border:1px solid #cbd5e1; border-radius:7px; font-size:15px; font-weight:700; color:#1e3a8a; background:white;"></select>
+  <select id="full-bible-chapter" onchange="renderPassage()" style="padding:6px 8px; border:1px solid #cbd5e1; border-radius:7px; font-size:15px; font-weight:600; color:#1e3a8a; background:white;"></select>
+  <button type="button" onclick="moveFullBibleChapter(-1)" style="min-height:34px; padding:5px 9px; border:1px solid #cbd5e1; border-radius:7px; background:white; color:#1e3a8a; font-weight:600; cursor:pointer;">◀</button>
+  <button type="button" onclick="moveFullBibleChapter(1)" style="min-height:34px; padding:5px 9px; border:1px solid #cbd5e1; border-radius:7px; background:white; color:#1e3a8a; font-weight:600; cursor:pointer;">▶</button>
+</div>
+
 <div class="title-text" id="passage-title">창세기 1~2장</div>
 <div class="bible-text" id="passage-body">성경 본문을 불러오는 중입니다...</div>
 </main>

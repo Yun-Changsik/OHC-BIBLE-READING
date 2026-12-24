@@ -251,6 +251,17 @@ async function renderPassage() {
       }
     }
   }
+  else if (currentPart === 4) {
+    initFullBibleControls();
+    const book = document.getElementById('full-bible-book')?.value || '창세기';
+    const chapter = parseInt(document.getElementById('full-bible-chapter')?.value || '1', 10);
+    const displayBook = (appLanguage === 'ja' && typeof JP_BOOKS !== 'undefined' && JP_BOOKS[book]) ? JP_BOOKS[book] : book;
+    title = `${displayBook} ${chapter}${ui('장', '章')}`;
+    chapters.push({ book: book, chapter: chapter });
+  }
+
+  const fullControls = document.getElementById('full-bible-controls');
+  if (fullControls) fullControls.style.display = (currentPart === 4) ? 'flex' : 'none';
 
   document.getElementById('passage-title').innerText = translatePassageTitle(title);
 
@@ -933,3 +944,55 @@ function downloadReadingsCSV() {
 }
 
 document.addEventListener('DOMContentLoaded', updateAdminUI);
+function initFullBibleControls() {
+  const bookSel = document.getElementById('full-bible-book');
+  const chapSel = document.getElementById('full-bible-chapter');
+  if (!bookSel || !chapSel || typeof BIBLE_DATA === 'undefined') return;
+
+  const books = Object.keys(BIBLE_DATA);
+  const prevBook = bookSel.value || books[0];
+  bookSel.innerHTML = books.map(b => {
+    const label = (appLanguage === 'ja' && typeof JP_BOOKS !== 'undefined' && JP_BOOKS[b]) ? JP_BOOKS[b] : b;
+    return `<option value="${b}">${label}</option>`;
+  }).join('');
+  bookSel.value = books.includes(prevBook) ? prevBook : books[0];
+
+  const totalChaps = (BIBLE_DATA[bookSel.value] || []).length || 1;
+  const prevChap = parseInt(chapSel.value || '1', 10);
+  let opts = '';
+  for (let i = 1; i <= totalChaps; i++) {
+    opts += `<option value="${i}">${i}${ui('장', '章')}</option>`;
+  }
+  chapSel.innerHTML = opts;
+  chapSel.value = (prevChap >= 1 && prevChap <= totalChaps) ? String(prevChap) : '1';
+}
+
+function onFullBibleBookChange() {
+  const chapSel = document.getElementById('full-bible-chapter');
+  if (chapSel) chapSel.value = '1';
+  renderPassage();
+}
+
+function moveFullBibleChapter(delta) {
+  const bookSel = document.getElementById('full-bible-book');
+  const chapSel = document.getElementById('full-bible-chapter');
+  if (!bookSel || !chapSel || typeof BIBLE_DATA === 'undefined') return;
+
+  const books = Object.keys(BIBLE_DATA);
+  let bIdx = books.indexOf(bookSel.value);
+  let cNum = parseInt(chapSel.value, 10) + delta;
+  const maxChap = (BIBLE_DATA[bookSel.value] || []).length;
+
+  if (cNum < 1 && bIdx > 0) {
+    bookSel.value = books[bIdx - 1];
+    initFullBibleControls();
+    chapSel.value = String(BIBLE_DATA[bookSel.value].length);
+  } else if (cNum > maxChap && bIdx < books.length - 1) {
+    bookSel.value = books[bIdx + 1];
+    initFullBibleControls();
+    chapSel.value = '1';
+  } else if (cNum >= 1 && cNum <= maxChap) {
+    chapSel.value = String(cNum);
+  }
+  renderPassage();
+}
