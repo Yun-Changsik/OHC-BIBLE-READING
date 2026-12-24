@@ -786,19 +786,20 @@ function renderReal365Status(memberMap) {
 
     const left = document.createElement("div");
     const nameSpan = document.createElement("span");
-    nameSpan.style.cssText = "font-size: 20px; font-weight: bold;";
+    nameSpan.style.cssText = "font-size: 16px; font-weight: bold;";
     nameSpan.innerText = name;
     left.appendChild(nameSpan);
 
     if (isPerfect) {
       const badge = document.createElement("span");
       badge.className = "badge-perfect";
+      badge.style.cssText = "font-size: 13px; padding: 2px 6px;";
       badge.innerText = "👑 개근 중";
       left.appendChild(badge);
     }
 
     const right = document.createElement("div");
-    right.style.cssText = "font-size: 16px; font-weight: bold; color: #16a34a;";
+    right.style.cssText = "font-size: 14px; font-weight: bold; color: #16a34a;";
 right.innerText = doneCount + "일 / 365일 (" + percent + "%)";
 header.appendChild(left);
 header.appendChild(right);
