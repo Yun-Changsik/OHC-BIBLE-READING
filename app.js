@@ -617,6 +617,21 @@ function renderChurchSummary(memberMap) {
   const PUSH_VAPID_PUBLIC_KEY = 'BLrsJ6BT1d9Gq05BJQ3k8C_rZ5EX4a1YyPuIHrEqjs_8RZO4pcKOkZM3w7IY6L86cMhIBa1iCQdJMdB-pBgN-cY';
   // 테스트 전용: FCM 토큰은 이 기기에서만 복사하며 서버에 저장하지 않습니다.
   let localFcmToken = null;
+  // Only cache a registration after Firestore has accepted it.
+  const PUSH_ENROLLMENT_KEY = 'ohc_push_enrollment_v2';
+  function savedPushEnrollment() {
+    try { return JSON.parse(localStorage.getItem(PUSH_ENROLLMENT_KEY) || 'null'); }
+    catch (_) { return null; }
+  }
+  function rememberPushEnrollment(token) {
+    try { localStorage.setItem(PUSH_ENROLLMENT_KEY, JSON.stringify({token, savedAt:Date.now()})); }
+    catch (_) {}
+  }
+  function showPushEnrolled(status, button) {
+    button.style.display = 'none';
+    status.textContent = ui('🟢 현재 알림을 받고 계십니다.', '🟢 現在通知を受信する設定です。');
+  }
+
   async function copyTestFcmToken() {
     const status = document.getElementById('token-copy-status');
     const btn = document.getElementById('copy-fcm-token-btn');
@@ -667,53 +682,70 @@ function renderChurchSummary(memberMap) {
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
 
-              button.style.display = 'none';
-        status.textContent = ui('🟢 현재 알림을 받고 계십니다.', '🟢 現在通知を受信する設定です。');
+        rememberPushEnrollment(token);
+        showPushEnrolled(status, button);
     } catch (err) {
       console.error('FCM setup failed:', err);
       status.textContent = ui('알림 등록 실패: ', '通知登録失敗: ') + (err.message || String(err));
     } finally { button.disabled = false; }
   }
 
-  // Restore notification enrollment when the installed app is reopened.
-  let checkingPushEnrollment = false;
-  async function refreshPushEnrollmentStatus() {
-    if (checkingPushEnrollment) return;
-    const status = document.getElementById('push-status');
-    const button = document.getElementById('enable-push-btn');
-    if (!status || !button) return;
-    checkingPushEnrollment = true;
-    try {
-      if (!('Notification' in window) || Notification.permission !== 'granted' ||
-          !('serviceWorker' in navigator) || !('PushManager' in window) || !firebase.messaging) {
-        button.style.display = '';
-        status.textContent = ui('알림을 받으려면 내 휴대폰 알림 신청을 눌러주세요.', '通知を受け取るには通知登録を押してください。');
-        return;
-      }
-      const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', {scope:'./fcm-push/'});
-      const token = await firebase.messaging().getToken({
-        vapidKey: PUSH_VAPID_PUBLIC_KEY, serviceWorkerRegistration: registration
-      });
-      if (!token) throw new Error('FCM 토큰 없음');
-      localFcmToken = token;
-      const tokenDoc = await db.collection('fcm_tokens').doc(token).get();
-      if (tokenDoc.exists) {
-        button.style.display = 'none';
-        status.textContent = ui('🟢 현재 알림을 받고 계십니다.', '🟢 現在通知を受信する設定です。');
-      } else {
-        button.style.display = '';
-        status.textContent = ui('알림 신청을 완료해 주세요.', '通知登録を完了してください。');
-      }
-    } catch (err) {
-      button.style.display = '';
-      status.textContent = ui('알림 등록 상태를 확인할 수 없습니다. 알림 신청을 눌러 다시 등록해 주세요.', '通知登録状態を確認できません。再登録してください。');
-      console.warn('Push enrollment status check:', err);
-    } finally { checkingPushEnrollment = false; }
-  }
-  window.addEventListener('load', () => { refreshPushEnrollmentStatus(); });
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) refreshPushEnrollmentStatus();
-  });
+    // Restore a previously confirmed registration without treating a transient
+    // network/Firestore read error as an unregistered device.
+    let checkingPushEnrollment = false;
+    async function refreshPushEnrollmentStatus() {
+      if (checkingPushEnrollment) return;
+      const status = document.getElementById('push-status');
+      const button = document.getElementById('enable-push-btn');
+      if (!status || !button) return;
+      checkingPushEnrollment = true;
+      try {
+        if (!('Notification' in window) || !('serviceWorker' in navigator) ||
+            !('PushManager' in window) || !firebase.messaging ||
+            Notification.permission !== 'granted') {
+          button.style.display = '';
+          status.textContent = ui('알림을 받으려면 내 휴대폰 알림 신청을 눌러주세요.', '通知を受け取るには通知登録を押してください。');
+          return;
+        }
+        const cached = savedPushEnrollment();
+        // The previous successful registration is a useful local indication,
+        // but does not guarantee actual notification delivery.
+        if (cached && cached.token) showPushEnrolled(status, button);
+        const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', {scope:'./fcm-push/'});
+        const token = await firebase.messaging().getToken({
+          vapidKey: PUSH_VAPID_PUBLIC_KEY, serviceWorkerRegistration: registration
+        });
+        if (!token) throw new Error('FCM 토큰 없음');
+        localFcmToken = token;
+        if (cached && cached.token === token) {
+          showPushEnrolled(status, button);
+          return;
+        }
+        // Token may have rotated. Read if possible; if reads are restricted,
+        // only a successful explicit registration can confirm a new token.
+        const tokenDoc = await db.collection('fcm_tokens').doc(token).get();
+        if (tokenDoc.exists) {
+          rememberPushEnrollment(token);
+          showPushEnrolled(status, button);
+        } else {
+          button.style.display = '';
+          status.textContent = ui('알림 신청을 완료해 주세요.', '通知登録を完了してください。');
+        }
+      } catch (err) {
+        console.warn('Push enrollment status check:', err);
+        const cached = savedPushEnrollment();
+        if (cached && cached.token && Notification.permission === 'granted') {
+          showPushEnrolled(status, button);
+        } else {
+          button.style.display = '';
+          status.textContent = ui('알림 등록 상태를 확인할 수 없습니다. 알림 신청을 눌러 다시 등록해 주세요.', '通知登録状態を確認できません。再登録してください。');
+        }
+      } finally { checkingPushEnrollment = false; }
+    }
+    window.addEventListener('load', () => { refreshPushEnrollmentStatus(); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refreshPushEnrollmentStatus();
+    });
 function renderReal365Status(memberMap) {
   const container = document.getElementById("status-list");
   container.innerHTML = "";
