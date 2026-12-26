@@ -718,24 +718,32 @@ function renderChurchSummary(memberMap) {
           status.textContent = ui('알림을 받으려면 내 휴대폰 알림 신청을 눌러주세요.', '通知を受け取るには通知登録を押してください。');
           return;
         }
+        // Do not report successful enrollment from localStorage alone.
+        status.textContent = ui('알림 등록 상태를 확인하는 중입니다...', '通知登録状態を確認しています...');
         const cached = savedPushEnrollment();
-        // The previous successful registration is a useful local indication,
-        // but does not guarantee actual notification delivery.
-        if (cached && cached.token) showPushEnrolled(status, button);
         const registration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', {scope:'./fcm-push/'});
         const token = await firebase.messaging().getToken({
           vapidKey: PUSH_VAPID_PUBLIC_KEY, serviceWorkerRegistration: registration
         });
         if (!token) throw new Error('FCM 토큰 없음');
         localFcmToken = token;
-        if (cached && cached.token === token) {
+        const tokenRef = db.collection('fcm_tokens').doc(token);
+        const tokenDoc = await tokenRef.get();
+        if (tokenDoc.exists) {
+          rememberPushEnrollment(token);
           showPushEnrolled(status, button);
           return;
         }
-        // Token may have rotated. Read if possible; if reads are restricted,
-        // only a successful explicit registration can confirm a new token.
-        const tokenDoc = await db.collection('fcm_tokens').doc(token).get();
-        if (tokenDoc.exists) {
+        // Auto-register only devices that previously completed enrollment.
+        // A new device must still use the explicit notification signup button.
+        if (cached && cached.token) {
+          checkUserName();
+          await tokenRef.set({
+            token: token,
+            userName: userName || '익명 성도',
+            language: appLanguage || 'ko',
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
           rememberPushEnrollment(token);
           showPushEnrolled(status, button);
         } else {
@@ -744,13 +752,8 @@ function renderChurchSummary(memberMap) {
         }
       } catch (err) {
         console.warn('Push enrollment status check:', err);
-        const cached = savedPushEnrollment();
-        if (cached && cached.token && Notification.permission === 'granted') {
-          showPushEnrolled(status, button);
-        } else {
-          button.style.display = '';
-          status.textContent = ui('알림 등록 상태를 확인할 수 없습니다. 알림 신청을 눌러 다시 등록해 주세요.', '通知登録状態を確認できません。再登録してください。');
-        }
+        button.style.display = '';
+        status.textContent = ui('알림 등록 상태를 확인할 수 없습니다. 알림 신청을 눌러 다시 등록해 주세요.', '通知登録状態を確認できません。再登録してください。');
       } finally { checkingPushEnrollment = false; }
     }
     window.addEventListener('load', () => { refreshPushEnrollmentStatus(); });
