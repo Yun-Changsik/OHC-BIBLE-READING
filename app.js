@@ -612,18 +612,7 @@ function renderChurchSummary(memberMap) {
   document.getElementById('church-incomplete').textContent = remaining;
   document.getElementById('church-rate').textContent = pct + '%';
   document.getElementById('church-summary-bar').style.width = pct + '%';
-  document.getElementById('church-summary-note').textContent =
-    ui('전체 30명은 임시 기준입니다. 실제 미완료 인원은 등록 교인 명단을 기준으로 집계해야 합니다. 기록상 이름 ', '30名は仮の基準です。正確な未完了人数には会員名簿が必要です。記録上の名前は ') + targetNames.length + ui('명.','名です。');
 }
-  function previewReadingReminder() {
-    const el = document.getElementById('reminder-preview');
-    el.hidden = !el.hidden;
-    if (!el.hidden) el.textContent =
-      '오전 6시 (전날 완료)\n📖 성경 말씀이 업데이트되었습니다. 오늘 하루도 말씀으로 살아갑시다.\n\n' +
-      '오전 6시 (전날 미완료)\n🌱 어제 성경 통독을 하지 않으셨습니다. 괜찮아요. 오늘 다시 시작합시다. 오늘의 말씀도 업데이트되었습니다.\n\n' +
-      '오후 8시 (당일 미완료)\n🌙 아직 성경 통독이 완료되지 않았습니다. 아직 늦지 않았어요. 하나님께 한 걸음 다가섭시다.\n\n' +
-      '자정 (당일 미완료)\n🙏 아직 성경 통독이 완료되지 않았습니다. 하나님의 일보다 우선되어야 할 일은 없습니다.';
-  }
   // FCM 수신 기기 준비 단계. 발송 서버/기기 매핑은 아직 연결하지 않았습니다.
   const PUSH_VAPID_PUBLIC_KEY = 'BLrsJ6BT1d9Gq05BJQ3k8C_rZ5EX4a1YyPuIHrEqjs_8RZO4pcKOkZM3w7IY6L86cMhIBa1iCQdJMdB-pBgN-cY';
   // 테스트 전용: FCM 토큰은 이 기기에서만 복사하며 서버에 저장하지 않습니다.

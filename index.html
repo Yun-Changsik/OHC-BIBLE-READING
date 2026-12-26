@@ -262,7 +262,6 @@ body:has(#language-select option[value="ja"]:checked) .notification-settings .su
 <div class="tab-content" id="tab-2">
 <main style="padding-bottom: 65px;">
 <h2 data-i18n-ja="2027年 365日 通読状況" data-i18n-ko="2027년 365일 실시간 완독 현황" style="font-size: 22px; margin-bottom: 6px;">2027년 365일 실시간 완독 현황</h2>
-<p data-i18n-ja="緑：完了 / 赤：未完了 / 灰：予定日（365日）" data-i18n-ko="초록색: 완료 / 빨간색: 미완료 / 회색: 예정일 (365칸 전체)" style="font-size: 15px; color: #64748b; margin-bottom: 16px;">초록색: 완료 / 빨간색: 미완료 / 회색: 예정일 (365칸 전체)</p>
 <section aria-live="polite" class="church-summary" id="church-summary">
 <div class="summary-heading"><div><small data-i18n-ja="2027年 OHC 聖書通読 _ 私たちは止まらない。" data-i18n-ko="OHC 성경통독">OHC 성경통독</small><h3 data-i18n-ja="今日の通読状況" data-i18n-ko="오늘의 통독 현황">오늘의 통독 현황</h3></div><span class="summary-badge" data-i18n-ja="リアルタイム" data-i18n-ko="실시간 기록">실시간 기록</span></div>
 <div class="summary-cards">
@@ -272,11 +271,8 @@ body:has(#language-select option[value="ja"]:checked) .notification-settings .su
 </div>
 <div class="summary-progress-label"><strong data-i18n-ja="今日の参加率" data-i18n-ko="오늘 참여율">오늘 참여율</strong><strong id="church-rate">0%</strong></div>
 <div class="progress-bg"><div class="progress-fill" id="church-summary-bar" style="width:0%"></div></div>
-<p id="church-summary-note">전체 30명은 임시 기준입니다. 등록 교인 명단이 있어야 정확한 집계가 가능합니다.</p>
 <div class="notification-settings">
 <div class="summary-progress-label"><strong data-i18n-ja="🔔 個人通知の時刻" data-i18n-ko="🔔 개인 알림 시간">🔔 개인 알림 시간</strong><span data-i18n-ja="午前6時・午後8時・午前0時" data-i18n-ko="오전 6시 · 오후 8시 · 자정">오전 6시 · 오후 8시 · 자정</span></div>
-<button data-i18n-ja="🔔 通知文を確認" data-i18n-ko="🔔 알림 문구 미리보기" id="preview-reminder-btn" onclick="previewReadingReminder()" type="button">🔔 알림 문구 미리보기</button>
-<p hidden="" id="reminder-preview" role="status"></p>
 <button data-i18n-ja="通知を有効にする" data-i18n-ko="내 휴대폰 알림 신청" id="enable-push-btn" onclick="enableReadingNotifications()" type="button">내 휴대폰 알림 신청</button>
 
 <button id="copy-fcm-token-btn" type="button" onclick="copyTestFcmToken()" data-i18n-ko="🔑 테스트용 토큰 복사" data-i18n-ja="🔑 テスト用トークンをコピー" style="display:none;">🔑 테스트용 토큰 복사</button>
