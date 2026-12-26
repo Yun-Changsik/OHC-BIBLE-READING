@@ -26,5 +26,5 @@ jobs:
       - name: Run notification script
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          SCHEDULE: ${{ github.event.schedule }}
+          SCHEDULE: ${{ github.event.schedule || '0 21 * * *' }}
         run: node send-notifications.js
