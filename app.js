@@ -1000,3 +1000,17 @@ function moveFullBibleChapter(delta) {
   }
   renderPassage();
 }
+
+// 앱을 열어둔 상태에서도 알림 표시
+try {
+  if (firebase.messaging && 'serviceWorker' in navigator && 'Notification' in window) {
+    firebase.messaging().onMessage(async (payload) => {
+      const { title, body } = payload.notification || {};
+      if (!title || Notification.permission !== 'granted') return;
+      const registration = await navigator.serviceWorker.getRegistration('./fcm-push/');
+      if (registration) registration.showNotification(title, { body });
+    });
+  }
+} catch (error) {
+  console.warn('알림 수신 설정 실패:', error);
+}
