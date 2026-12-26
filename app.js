@@ -7,7 +7,9 @@ function localizeStaticUI() {
   document.documentElement.lang = appLanguage;
   document.querySelectorAll('[data-i18n-ko]').forEach(el => {
     const value=el.getAttribute('data-i18n-'+appLanguage);
-    if(value) el.textContent=value;
+    // 알림 상태처럼 내용이 바뀐 칸은 덮어쓰지 않음
+    const changed=el.id==='push-status' && el.textContent!==el.getAttribute('data-i18n-ko') && el.textContent!==el.getAttribute('data-i18n-ja');
+    if(value && !changed) el.textContent=value;
   });
   const select=document.getElementById('language-select');if(select)select.value=appLanguage;
   const btn=document.getElementById('user-name-btn');if(btn)btn.textContent='👤 '+(userName||ui('이름 설정','名前設定'));
@@ -55,7 +57,7 @@ function setAppLanguage(lang) {
   localizeStaticUI();
   renderPassage();
   refreshLocaleLabels();
-  try { renderReal365Status(latestMemberMap); } catch(_) {}
+  if (latestSnapshot) redrawSharing(latestSnapshot);
 }
 function refreshLocaleLabels() {
   if(appLanguage!=='ja')return;
@@ -534,7 +536,9 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 // 6. 실시간 나눔방 및 365일 현황판 연동
-db.collection("readings").orderBy("createdAt", "desc").onSnapshot(snapshot => {
+var latestSnapshot, redrawSharing;  // 언어 전환 때 녹음방을 다시 그리기 위해 보관
+db.collection("readings").orderBy("createdAt", "desc").onSnapshot(function drawSharing(snapshot) {
+  latestSnapshot = snapshot; redrawSharing = drawSharing;
   const sharingList = document.getElementById("sharing-list");
   sharingList.innerHTML = "";
 
