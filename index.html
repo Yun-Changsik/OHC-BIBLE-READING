@@ -177,7 +177,15 @@ header.ohc-header #language-select,header.ohc-header .user-btn {height:32px;min-
 /* Japanese-only font adjustments: no other styles changed */
 body:has(#language-select option[value="ja"]:checked) .part-tabs .part-btn { font-size: 10px; }
 body:has(#language-select option[value="ja"]:checked) .notification-settings .summary-progress-label strong[data-i18n-ja="🔔 個人通知の時刻"] { font-size: 12px; }
-</style>
+    .member-stats {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;}
+    .member-stats div {background:#f1f5f9;border-radius:8px;padding:8px;}
+    .member-stats small {display:block;font-size:12px;color:#475569;}
+    .month-row {display:grid;grid-template-columns:32px repeat(31,minmax(0,1fr));gap:1px;margin-bottom:3px;align-items:center;}
+    .month-row span {font-size:11px;color:#475569;}
+    .month-row i {aspect-ratio:1;background:#e2e8f0;border-radius:2px;}
+    .month-row i.done {background:#16a34a;}
+    .month-row i.missed {background:#fca5a5;}
+  </style>
 </head>
 <body>
 <header class="ohc-header" style="height: auto !important; min-height: auto !important; padding: 14px 12px 12px 12px; display: flex; flex-direction: column; gap: 10px;">
@@ -235,7 +243,7 @@ body:has(#language-select option[value="ja"]:checked) .notification-settings .su
 </main>
 <div class="record-dock">
 <div aria-live="polite" class="recording-notice" id="recording-notice" role="status"></div>
-<div class="timer-bar" id="timer-display">🔴 녹음 중: 00:00 (구약·신약·시편 전체)</div>
+<div class="timer-bar" id="timer-display">🔴 녹음 중: 00:00</div>
 <div class="btn-row">
 <button class="btn-pause" data-i18n-ja="⏸ 一時停止" data-i18n-ko="⏸ 잠깐 멈춤" id="pause-btn" onclick="togglePause()">⏸ 잠깐 멈춤</button>
 <button class="btn-record" data-i18n-ja="🎙 録音開始" data-i18n-ko="🎙 녹음시작" id="record-btn" onclick="toggleRecord()">🎙 녹음시작</button>
@@ -267,7 +275,7 @@ body:has(#language-select option[value="ja"]:checked) .notification-settings .su
 <div class="summary-cards">
 <div class="summary-card total"><strong id="church-total">30</strong><span data-i18n-ja="全会員" data-i18n-ko="전체 교인">전체 교인</span></div>
 <div class="summary-card complete"><strong id="church-completed">0</strong><span data-i18n-ja="通読完了" data-i18n-ko="통독 완료">통독 완료</span></div>
-<div class="summary-card remaining"><strong data-i18n-ja="集計前" data-i18n-ko="집계 전" id="church-incomplete">집계 전</strong><span data-i18n-ja="未完了" data-i18n-ko="미완료">미완료</span></div>
+<div class="summary-card remaining"><strong id="church-incomplete">-</strong><span data-i18n-ja="未完了" data-i18n-ko="미완료">미완료</span></div>
 </div>
 <div class="summary-progress-label"><strong data-i18n-ja="今日の参加率" data-i18n-ko="오늘 참여율">오늘 참여율</strong><strong id="church-rate">0%</strong></div>
 <div class="progress-bg"><div class="progress-fill" id="church-summary-bar" style="width:0%"></div></div>
@@ -344,8 +352,67 @@ body:has(#language-select option[value="ja"]:checked) .notification-settings .su
 </div>
 
 <script src="daily_bible.js"></script>
-<script src="app.js?v=20261226-ui7"></script>
+<script src="app.js?v=20261226-ui10"></script>
 
 
+<script>
+// 앱을 켜면 다가오는 주일 담당자를 잠깐 보여주는 배너
+(function () {
+  const A = '이은선 집사님 · 치히로 자매님 · 백효향 자매님';
+  const B = '류형주 집사님 · 안은성 집사님';
+  const C = '김정남 권사님 · 윤경희 집사님';
+  const D = '주연옥 권사님 · 김혜선 집사님';
+  // [날짜, 기도인도, 식사봉사]
+  const DUTY = [
+    ['2026-12-20','윤창식 집사님',A], ['2026-12-27','정성지 집사님',B],
+    ['2027-01-03','주연옥 권사님',C], ['2027-01-10','김정남 권사님',D],
+    ['2027-01-17','윤창식 집사님',A], ['2027-01-24','정성지 집사님',B],
+    ['2027-01-31','이은선 집사님','남선교회'], ['2027-02-07','안은성 집사님',C],
+    ['2027-02-14','김혜선 집사님',B], ['2027-02-21','윤경희 집사님',A],
+    ['2027-02-28','윤창식 집사님',D], ['2027-03-07','정성지 집사님',C],
+    ['2027-03-14','주연옥 권사님',B], ['2027-03-21','김정남 권사님',A],
+    ['2027-03-28','윤창식 집사님',D]
+  ];
+  const now = new Date();
+  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map(n => String(n).padStart(2, '0')).join('-');
+  const next = DUTY.find(row => row[0] >= today);
+
+  const ja = typeof appLanguage !== 'undefined' && appLanguage === 'ja';
+  const [, m, d] = next ? next[0].split('-').map(Number) : [];
+  const back = document.createElement('div');
+  back.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
+  const box = document.createElement('div');
+  box.style.cssText = 'background:#fff;color:#1e293b;border-radius:16px;border-top:8px solid #1e2a4a;padding:22px;max-width:340px;width:100%;text-align:center';
+  const line = (text, style) => {
+    const p = document.createElement('p');
+    p.textContent = text;
+    p.style.cssText = style;
+    box.appendChild(p);
+  };
+  const label = 'margin-top:16px;font-size:13px;color:#a1853a;font-weight:bold';
+  const value = 'margin-top:4px;font-size:18px;font-weight:bold;line-height:1.6;word-break:keep-all';
+  // 교회 표어 그림
+  const motto = document.createElement('div');
+  motto.style.cssText = 'background:linear-gradient(160deg,#1e2a4a,#3b4a7a);border:2px solid #c9a94f;border-radius:12px;padding:18px 12px;margin-bottom:16px;color:#fff';
+  motto.innerHTML = '<div style="font-size:34px">⛪</div>'
+    + '<div style="font-size:13px;letter-spacing:2px;color:#e8cf7a;margin:6px 0">' + (ja ? '2027年 教会標語' : '2027년 교회 표어') + '</div>'
+    + '<div style="font-size:21px;font-weight:bold;line-height:1.6;word-break:keep-all">' + (ja ? 'わたしの家はすべての民の祈りの家' : '“내 집은 만민이<br>기도하는 집이라”') + '</div>'
+    + '<div style="font-size:13px;color:#e8cf7a;margin-top:6px">' + (ja ? 'イザヤ56:7' : '이사야 56:7') + '</div>';
+  box.appendChild(motto);
+  if (next) {   // 담당표가 끝나면 표어만 표시
+  line(m + (ja ? '月' : '월 ') + d + (ja ? '日 主日' : '일 주일') + (next[0] === '2027-03-28' ? (ja ? ' · イースター' : ' · 부활절') : ''), 'font-size:22px;font-weight:bold;color:#1e2a4a');
+  line(ja ? '祈祷担当' : '기도인도', label);
+  line(next[1], value);
+  line(ja ? '食事奉仕' : '식사봉사', label);
+  line(next[2], value);
+  }
+  line(ja ? '画面を押すと閉じます' : '화면을 누르면 닫혀요', 'margin-top:18px;font-size:12px;color:#64748b');
+  back.appendChild(box);
+  back.onclick = () => back.remove();
+  document.body.appendChild(back);
+  setTimeout(() => back.remove(), 10000);
+})();
+</script>
 </body>
 </html>

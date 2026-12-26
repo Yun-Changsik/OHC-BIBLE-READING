@@ -11,6 +11,22 @@ function localizeStaticUI() {
   });
   const select=document.getElementById('language-select');if(select)select.value=appLanguage;
   const btn=document.getElementById('user-name-btn');if(btn)btn.textContent='👤 '+(userName||ui('이름 설정','名前設定'));
+  updateRecordingLabels();
+}
+// 언어를 바꿔도 녹음 버튼이 현재 상태를 유지하도록 다시 표시
+function updateRecordingLabels() {
+  const btn=document.getElementById('record-btn');
+  const pauseBtn=document.getElementById('pause-btn');
+  if(!btn||!pauseBtn)return;
+  if(isRecording){
+    btn.innerText=ui('⏹ 녹음 마치기','⏹ 録音終了');
+    pauseBtn.innerText=isPaused?ui('▶ 이어서 녹음','▶ 録音再開'):ui('⏸ 잠깐 쉬기','⏸ 一時停止');
+    updateTimerText();
+  } else if(pendingRecording){
+    btn.innerText=ui('🎙 새 녹음은 기존 녹음 처리 후 가능','🎙 保存中の録音を先に処理してください');
+  } else if(btn.disabled){
+    btn.innerText=ui('⏳ 녹음 저장 중...','⏳ 録音を保存中...');
+  }
 }
 function getMyDeviceId() {
   let id = localStorage.getItem('ohc_device_id');
@@ -39,6 +55,7 @@ function setAppLanguage(lang) {
   localizeStaticUI();
   renderPassage();
   refreshLocaleLabels();
+  try { renderReal365Status(latestMemberMap); } catch(_) {}
 }
 function refreshLocaleLabels() {
   if(appLanguage!=='ja')return;
@@ -334,8 +351,8 @@ async function requestWakeLock() {
 function updateTimerText() {
   const mins = String(Math.floor(seconds / 60)).padStart(2, '0');
   const secs = String(seconds % 60).padStart(2, '0');
-  const prefix = isPaused ? '⏸ 일시정지' : '🔴 녹음 중';
-  document.getElementById('timer-display').innerText = prefix + ': ' + mins + ':' + secs + ' (구약·신약·시편 전체)';
+  const prefix = isPaused ? ui('⏸ 일시정지','⏸ 一時停止') : ui('🔴 녹음 중','🔴 録音中');
+  document.getElementById('timer-display').innerText = prefix + ': ' + mins + ':' + secs;
 }
 
 // 녹음은 업로드 전 IndexedDB에 임시 보관합니다. 브라우저 데이터 삭제 시 유실될 수 있습니다.
@@ -452,7 +469,7 @@ async function toggleRecord() {
       mediaRecorder.start(10000);
       isRecording=true;isPaused=false;seconds=0;pausedMillis=0;recordingStartedAt=Date.now();
       status.style.display='none';
-      timerBar.style.display='block';pauseBtn.style.display='block';pauseBtn.innerText='⏸ 잠깐 쉬기';
+      timerBar.style.display='block';pauseBtn.style.display='block';pauseBtn.innerText=ui('⏸ 잠깐 쉬기','⏸ 一時停止');
       btn.innerText=ui('⏹ 녹음 마치기','⏹ 録音終了');btn.classList.add('recording');
       document.getElementById('recording-notice').textContent='녹음 중입니다. 통화나 화면 잠금 시 중단될 수 있습니다.';
       timerInterval=setInterval(()=>{seconds=elapsedRecordingSeconds();updateTimerText();},1000);
@@ -461,7 +478,7 @@ async function toggleRecord() {
   } else {
     seconds=elapsedRecordingSeconds();clearInterval(timerInterval);
     isRecording=false;pauseBtn.style.display='none';timerBar.style.display='none';
-    btn.innerText='⏳ 녹음 저장 중...';btn.disabled=true;btn.classList.remove('recording');
+    btn.innerText=ui('⏳ 녹음 저장 중...','⏳ 録音を保存中...');btn.disabled=true;btn.classList.remove('recording');
     document.getElementById('recording-notice').textContent='';
     if(mediaRecorder.state!=='inactive')mediaRecorder.stop();
   }
@@ -588,6 +605,13 @@ db.collection("readings").orderBy("createdAt", "desc").onSnapshot(snapshot => {
       memberMap[item.userName] = new Set();
     }
     memberMap[item.userName].add(item.day);
+    // 녹음 길이("3분 20초") 합산
+    const t = String(item.duration || '').match(/(\d+)분\s*(\d+)초/);
+    if (t) {
+      const set = memberMap[item.userName];
+      set.totalSec = (set.totalSec || 0) + Number(t[1]) * 60 + Number(t[2]);
+      set.recCount = (set.recCount || 0) + 1;
+    }
   });
 
   if (snapshot.empty) {
@@ -749,76 +773,71 @@ function renderChurchSummary(memberMap) {
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) refreshPushEnrollmentStatus();
     });
+const openMembers = new Set();  // 펼쳐 둔 이름 기억
 function renderReal365Status(memberMap) {
   const container = document.getElementById("status-list");
   container.innerHTML = "";
-
   const names = Object.keys(memberMap);
   if (names.length === 0) {
-    container.innerHTML = "<p style='color:#64748b; font-size:18px;'>녹음을 완료하면 성도님별 365일 완독 현황이 이곳에 자동으로 표시됩니다.</p>";
+    container.innerHTML = "<p style='color:#64748b; font-size:18px;'>" + ui('녹음을 완료하면 성도님별 365일 완독 현황이 이곳에 자동으로 표시됩니다.','録音を完了すると、会員別の365日通読状況がここに表示されます。') + "</p>";
     return;
   }
+  const info = getReadingDayInfo();
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const timeText = sec => sec >= 3600
+    ? Math.floor(sec / 3600) + ui('시간 ','時間') + Math.floor(sec % 3600 / 60) + ui('분','分')
+    : Math.floor(sec / 60) + ui('분 ','分') + (sec % 60) + ui('초','秒');
 
   names.forEach(name => {
-    const doneSet = memberMap[name];
-    const doneCount = doneSet.size;
-    const maxDay = Math.max(...Array.from(doneSet));
-    let isPerfect = true;
-    for (let d = 1; d <= maxDay; d++) {
-      if (!doneSet.has(d)) { isPerfect = false; break; }
+    const done = memberMap[name];
+    const percent = ((done.size / 365) * 100).toFixed(1);
+    const card = el('div', 'member-card');
+    const details = el('details');
+    details.open = openMembers.has(name);
+    details.ontoggle = () => details.open ? openMembers.add(name) : openMembers.delete(name);
+
+    const summary = el('summary');
+    summary.append(el('b', '', name), ' · ' + done.size + ui('일 / 365일 (','日 / 365日 (') + percent + '%)');
+    const progBg = el('div', 'progress-bg');
+    const progFill = el('div', 'progress-fill');
+    progFill.style.width = percent + '%';
+    progBg.appendChild(progFill);
+
+    const stats = el('div', 'member-stats');
+    [[ui('총 녹음 시간','合計録音時間'), done.totalSec ? timeText(done.totalSec) : '-'],
+     [ui('평균 녹음 시간','平均録音時間'), done.recCount ? timeText(Math.round(done.totalSec / done.recCount)) : '-']
+    ].forEach(([label, value]) => {
+      const box = el('div');
+      box.append(el('small', '', label), el('strong', '', value));
+      stats.appendChild(box);
+    });
+
+    const picked = el('p', 'progress-summary', ui('칸을 누르면 날짜가 나와요','マスを押すと日付が出ます'));
+    details.append(summary, stats);
+    let day = 1;
+    for (let month = 0; month < 12; month++) {
+      const row = el('div', 'month-row');
+      row.appendChild(el('span', '', (month + 1) + ui('월','月')));
+      const length = new Date(READING_YEAR, month + 1, 0).getDate();
+      for (let date = 1; date <= length; date++, day++) {
+        const state = done.has(day) ? 'done' : (!info.outOfYear && day < info.day) ? 'missed' : '';
+        const cell = el('i', state);
+        const label = (month + 1) + ui('월 ','月') + date + ui('일 · ','日・')
+          + (state === 'done' ? ui('완료','完了') : state === 'missed' ? ui('안 함','未完了') : ui('예정','予定'));
+        cell.onclick = () => { picked.textContent = label; };
+        row.appendChild(cell);
+      }
+      details.appendChild(row);
     }
-
-    const percent = ((doneCount / 365) * 100).toFixed(1);
-
-    const card = document.createElement("div");
-    card.className = "member-card";
-
-    const header = document.createElement("div");
-    header.className = "member-header";
-
-    const left = document.createElement("div");
-    const nameSpan = document.createElement("span");
-    nameSpan.style.cssText = "font-size: 16px; font-weight: bold;";
-    nameSpan.innerText = name;
-    left.appendChild(nameSpan);
-
-    if (isPerfect) {
-      const badge = document.createElement("span");
-      badge.className = "badge-perfect";
-      badge.style.cssText = "font-size: 13px; padding: 2px 6px;";
-      badge.innerText = "👑 개근 중";
-      left.appendChild(badge);
-    }
-
-    const right = document.createElement("div");
-    right.style.cssText = "font-size: 14px; font-weight: bold; color: #16a34a;";
-right.innerText = doneCount + "일 / 365일 (" + percent + "%)";
-header.appendChild(left);
-header.appendChild(right);
-card.appendChild(header);
-const progBg = document.createElement("div");
-progBg.className = "progress-bg";
-const progFill = document.createElement("div");
-progFill.className = "progress-fill";
-progFill.style.width = percent + "%";
-progBg.appendChild(progFill);
-card.appendChild(progBg);
-const grid = document.createElement("div");
-grid.className = "grid-365";
-for (let d = 1; d <= 365; d++) {
-const cell = document.createElement("div");
-cell.className = "day-cell";
-cell.title = d + "일차";
-if (doneSet.has(d)) {
-cell.classList.add("done");
-} else if (d < maxDay) {
-cell.classList.add("missed");
-}
-grid.appendChild(cell);
-}
-card.appendChild(grid);
-container.appendChild(card);
-});
+    details.append(picked);
+    card.append(details, progBg);
+    container.appendChild(card);
+  });
 }
 function switchTab(index, el) {
 document.querySelectorAll('.tab-content').forEach(t => {
