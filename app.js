@@ -288,6 +288,9 @@ async function renderPassage() {
   if (currentPart === 3 && chapters.length === 0) {
     fullText = ui('해당 날짜의 매일성경 본문이 아직 등록되지 않았습니다.', 'この日の聖書箇所はまだ登録されていません。');
   }
+  if (currentPart < 3 && chapters.length === 0) {
+    fullText = ui('이 날은 정해진 본문이 없습니다.', 'この日は指定の聖書箇所がありません。');
+  }
   chapters.forEach(c => {
     const bookName = appLanguage === 'ja' ? (JP_BOOKS[c.book] || c.book) : c.book;
     fullText += '■ ' + bookName + ' ' + c.chapter + ui('장','章') + '\n\n';

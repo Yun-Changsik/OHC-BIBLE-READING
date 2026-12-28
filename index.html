@@ -288,7 +288,6 @@ body:has(#language-select option[value="ja"]:checked) .notification-settings .su
 <div class="progress-bg"><div class="progress-fill" id="church-summary-bar" style="width:0%"></div></div>
 <p id="church-summary-note" hidden></p>
 <div class="notification-settings">
-<div class="summary-progress-label"><strong data-i18n-ja="🔔 個人通知の時刻" data-i18n-ko="🔔 개인 알림 시간">🔔 개인 알림 시간</strong><span data-i18n-ja="午前6時・午後8時・午前0時" data-i18n-ko="오전 6시 · 오후 8시 · 자정">오전 6시 · 오후 8시 · 자정</span></div>
 <button data-i18n-ja="通知を有効にする" data-i18n-ko="내 휴대폰 알림 신청" id="enable-push-btn" onclick="enableReadingNotifications()" type="button">내 휴대폰 알림 신청</button>
 
 <button id="copy-fcm-token-btn" type="button" onclick="copyTestFcmToken()" data-i18n-ko="🔑 테스트용 토큰 복사" data-i18n-ja="🔑 テスト用トークンをコピー" style="display:none;">🔑 테스트용 토큰 복사</button>
@@ -320,7 +319,7 @@ body:has(#language-select option[value="ja"]:checked) .notification-settings .su
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="bible_data.js"></script>
 <script src="bible_data_ja.js"></script>
-<script src="plan2027.js"></script>
+<script src="plan2027.js?v=20261228"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
   <!-- 관리자 모드 진입 및 패널 -->
 <div style="text-align: center; margin: 30px 0 90px 0;">
@@ -359,7 +358,7 @@ body:has(#language-select option[value="ja"]:checked) .notification-settings .su
 </div>
 
 <script src="daily_bible.js"></script>
-<script src="app.js?v=20261226-ui11"></script>
+<script src="app.js?v=20261228-ui12"></script>
 
 
 <script>
@@ -390,7 +389,7 @@ body:has(#language-select option[value="ja"]:checked) .notification-settings .su
   const back = document.createElement('div');
   back.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
   const box = document.createElement('div');
-  box.style.cssText = 'background:#fff;color:#1e293b;border-radius:16px;border-top:8px solid #1e2a4a;padding:22px;max-width:340px;width:100%;text-align:center';
+  box.style.cssText = 'background:#fff;color:#1e293b;border-radius:16px;border-top:8px solid #1e2a4a;padding:22px;max-width:340px;width:100%;text-align:center;max-height:90vh;overflow-y:auto';
   const line = (text, style) => {
     const p = document.createElement('p');
     p.textContent = text;
