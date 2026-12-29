@@ -5,11 +5,15 @@ const db = admin.firestore();
 const messaging = admin.messaging();
 const APP_URL = 'https://yun-changsik.github.io/OHC-BIBLE-READING/';
 
-// 어느 예약으로 실행됐는지로 알림 종류를 결정 (지연돼도 바뀌지 않음)
+// 외부(cron-job.org)의 slot 이름 또는 기존 예약값으로 알림 종류를 결정
 const SLOTS = {
-  '0 21 * * *': { slot: 'MORNING_6', utcHour: 21 },
-  '0 11 * * *': { slot: 'EVENING_20', utcHour: 11 },
-  '0 15 * * *': { slot: 'MIDNIGHT_0', utcHour: 15 },
+  MORNING_6:  { slot: 'MORNING_6',  utcHour: 21 }, // 오전 6시
+  EVENING_17: { slot: 'EVENING_17', utcHour: 8 },  // 오후 5시
+  NIGHT_21:   { slot: 'NIGHT_21',   utcHour: 12 }, // 오후 9시
+  // 기존 GitHub 예약 (전환이 끝날 때까지 유지)
+  '0 21 * * *': { slot: 'MORNING_6',  utcHour: 21 },
+  '0 11 * * *': { slot: 'EVENING_17', utcHour: 11 },
+  '0 15 * * *': { slot: 'NIGHT_21',   utcHour: 15 },
 };
 
 const TEXT = {
@@ -17,15 +21,15 @@ const TEXT = {
     title: 'OHC 성경통독',
     updated: '📖 성경 말씀이 업데이트되었습니다. 오늘 하루도 말씀으로 살아갑시다.',
     missed: '🌱 어제 성경 통독을 하지 않으셨습니다. 괜찮아요. 오늘 다시 시작합시다. 오늘의 말씀도 업데이트되었습니다.',
-    EVENING_20: '🌙 아직 성경 통독이 완료되지 않았습니다. 아직 늦지 않았어요. 하나님께 한 걸음 다가섭시다.',
-    MIDNIGHT_0: '🙏 아직 성경 통독이 완료되지 않았습니다. 하나님의 일보다 우선되어야 할 일은 없습니다.',
+    EVENING_17: '🌙 아직 성경 통독이 완료되지 않았습니다. 아직 늦지 않았어요. 하나님께 한 걸음 다가섭시다.',
+    NIGHT_21: '🙏 아직 성경 통독이 완료되지 않았습니다. 하나님의 일보다 우선되어야 할 일은 없습니다.',
   },
   ja: {
     title: 'OHC 聖書通読',
     updated: '📖 今日のみことばが更新されました。今日もみことばと共に歩みましょう。',
     missed: '🌱 昨日は通読ができませんでしたね。大丈夫です。今日また始めましょう。今日のみことばも更新されました。',
-    EVENING_20: '🌙 今日の通読がまだ終わっていません。まだ間に合います。神様に一歩近づきましょう。',
-    MIDNIGHT_0: '🙏 通読がまだ終わっていません。神様のことより優先すべきことはありません。',
+    EVENING_17: '🌙 今日の通読がまだ終わっていません。まだ間に合います。神様に一歩近づきましょう。',
+    NIGHT_21: '🙏 通読がまだ終わっていません。神様のことより優先すべきことはありません。',
   },
 };
 
