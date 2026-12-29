@@ -61,8 +61,8 @@ async function run() {
   const readingsSnap = await db.collection('readings').where('day', '==', targetDayToCheck).get();
   const completedUsers = new Set();
   readingsSnap.forEach(doc => {
-    const { userName } = doc.data();
-    if (userName) completedUsers.add(userName.trim());
+    const { userName, partial } = doc.data();
+    if (userName && !partial) completedUsers.add(userName.trim());
   });
 
   let sentCount = 0;

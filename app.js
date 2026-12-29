@@ -454,11 +454,23 @@ async function toggleRecord() {
       stream=await navigator.mediaDevices.getUserMedia({audio:true});
       mediaRecorder=new MediaRecorder(stream,{audioBitsPerSecond:32000});
       audioChunks=[];recordStartDay=currentDay;recordStartUser=userName;
+      // 전화 등으로 마이크가 끊기면: 그때까지의 녹음을 저장하고 자동으로 올립니다.
+      let interrupted=false, cutSeconds=0;
+      const recorder=mediaRecorder;
+      const handleInterrupt=()=>{
+        if(!isRecording||interrupted||mediaRecorder!==recorder)return;
+        interrupted=true;cutSeconds=elapsedRecordingSeconds();
+        if(recorder.state!=='inactive')recorder.stop();
+      };
+      stream.getAudioTracks().forEach(t=>{t.onmute=handleInterrupt;t.onended=handleInterrupt;});
       mediaRecorder.ondataavailable=e=>{if(e.data?.size)audioChunks.push(e.data);};
       mediaRecorder.onerror=e=>{document.getElementById('recording-notice').textContent='녹음 오류가 발생했습니다. 녹음을 종료하고 저장 상태를 확인해 주세요.';};
       mediaRecorder.onstop=async()=>{
+        // 버튼을 누르지 않았는데 끝난 경우도 '중간에 끊김'으로 처리합니다.
+        if (isRecording && !interrupted) {interrupted=true;cutSeconds=elapsedRecordingSeconds();}
         if (isRecording) {
-          seconds=elapsedRecordingSeconds();isRecording=false;clearInterval(timerInterval);
+          btn.classList.remove('recording');
+          seconds=cutSeconds;isRecording=false;clearInterval(timerInterval);
           document.getElementById('pause-btn').style.display='none';
           document.getElementById('timer-display').style.display='none';
           document.getElementById('recording-notice').textContent='녹음이 예상보다 일찍 종료되었습니다. 저장된 부분을 확인해 주세요.';
@@ -467,9 +479,10 @@ async function toggleRecord() {
         if(wakeLock){try{await wakeLock.release();}catch(_){}wakeLock=null;}
         const blob=new Blob(audioChunks,{type:mediaRecorder.mimeType||audioChunks[0]?.type||'audio/webm'});
         if (!blob.size) {status.textContent='녹음 데이터가 없습니다. 다시 시도해 주세요.';status.style.display='block';btn.disabled=false;btn.innerText=ui('🎙 녹음 시작','🎙 録音開始');return;}
-        pendingRecording={blob,day:recordStartDay,user:recordStartUser,duration:seconds,recordedAt:new Date(recordingStartedAt),audioUrl:null,audioPublicId:null};
+        pendingRecording={blob,day:recordStartDay,user:recordStartUser,duration:seconds,recordedAt:new Date(recordingStartedAt),audioUrl:null,audioPublicId:null,partial:interrupted};
         try {await savePending();showReview('녹음이 기기에 임시 저장되었습니다. 들어본 뒤 올려 주세요.');}
         catch(err){showReview('⚠️ 기기 저장 실패: 반드시 파일 저장 버튼으로 백업하세요. '+err.message);}
+        if (interrupted) await retryUploadRecording();
       };
       mediaRecorder.start(10000);
       isRecording=true;isPaused=false;seconds=0;pausedMillis=0;recordingStartedAt=Date.now();
@@ -516,7 +529,8 @@ async function retryUploadRecording() {
       userName:item.user,day:item.day,audioUrl:item.audioUrl,audioPublicId:item.audioPublicId,
       deviceId: getMyDeviceId(),
       duration:Math.floor(item.duration/60)+'분 '+item.duration%60+'초',recordedAt:item.recordedAt || item.uploadCreatedAt || new Date(),amenCount:0,
-      createdAt:item.uploadCreatedAt || new Date()
+      createdAt:item.uploadCreatedAt || new Date(),
+      partial:!!item.partial
     });
 
     try {await clearPending();} catch(err){console.warn('임시 녹음 정리 실패:',err);}
@@ -524,11 +538,20 @@ async function retryUploadRecording() {
     if(reviewUrl){URL.revokeObjectURL(reviewUrl);reviewUrl=null;}
     document.getElementById('review-audio').removeAttribute('src');
     showRecordingActions(false);
-    status.textContent=ui('🎉 녹음방에 등록되었습니다!','🎉 録音室に投稿しました！');
+    const min=Math.floor(item.duration/60), sec=item.duration%60;
+    status.textContent=item.partial
+      ? ui('📵 녹음이 끊겨 '+min+'분 '+sec+'초까지 올렸습니다. 끊긴 부분부터 다시 녹음해 주세요.','📵 録音が中断されたため、'+min+'分'+sec+'秒まで投稿しました。続きから録音してください。')
+      : ui('🎉 녹음방에 등록되었습니다!','🎉 録音室に投稿しました！');
     const btn=document.getElementById('record-btn');btn.disabled=false;btn.innerText=ui('🎙 녹음 시작','🎙 録音開始');
   } catch(err){status.textContent=ui('⚠️ 업로드 실패. 녹음은 기기에 임시 보관 중입니다. 재시도하거나 파일을 저장하세요.','⚠️ アップロードに失敗しました。録音は端末に一時保存されています。再試行またはファイルを保存してください。')+' ('+err.message+')';}
   finally{uploadBusy=false;uploadBtn.disabled=false;}
 }
+// 끊긴 녹음의 업로드가 실패했으면, 화면에 돌아오거나 인터넷이 연결될 때 다시 시도합니다.
+function retryInterruptedUpload() {
+  if (!document.hidden && pendingRecording?.partial) retryUploadRecording();
+}
+document.addEventListener('visibilitychange', retryInterruptedUpload);
+window.addEventListener('online', retryInterruptedUpload);
 window.addEventListener('beforeunload',event=>{
   if(isRecording||uploadBusy){event.preventDefault();event.returnValue='';}
 });
@@ -568,7 +591,7 @@ db.collection("readings").orderBy("createdAt", "desc").onSnapshot(function drawS
         ? recordedDate.toLocaleTimeString(appLanguage === 'ja' ? 'ja-JP' : 'ko-KR', {hour:'numeric',minute:'2-digit'}) : '';
       const timeLabel = item.recordedAt ? ui('녹음 시각', '録音時刻') : ui('등록 시각', '投稿時刻');
       const durationLabel = item.duration ? ui('녹음 길이', '録音時間') + ': ' + item.duration : '';
-      subEl.innerText = item.day + ui('일차 전체 완료', '日目 全部完了') + '\n' +
+      subEl.innerText = item.day + (item.partial ? ui('일차 일부 (녹음 중단)', '日目 一部（録音中断）') : ui('일차 전체 완료', '日目 全部完了')) + '\n' +
         [recordedTime ? timeLabel + ': ' + recordedTime : '', durationLabel].filter(Boolean).join(' · ');
       subEl.style.whiteSpace = 'pre-line';
     info.appendChild(nameEl);
@@ -611,7 +634,7 @@ db.collection("readings").orderBy("createdAt", "desc").onSnapshot(function drawS
     if (!memberMap[item.userName]) {
       memberMap[item.userName] = new Set();
     }
-    memberMap[item.userName].add(item.day);
+    if (!item.partial) memberMap[item.userName].add(item.day);  // 끊긴 녹음은 완료로 세지 않음
     // 녹음 길이("3분 20초") 합산
     const t = String(item.duration || '').match(/(\d+)분\s*(\d+)초/);
     if (t) {
