@@ -516,7 +516,7 @@ async function retryUploadRecording() {
       userName:item.user,day:item.day,audioUrl:item.audioUrl,audioPublicId:item.audioPublicId,
       deviceId: getMyDeviceId(),
       duration:Math.floor(item.duration/60)+'분 '+item.duration%60+'초',recordedAt:item.recordedAt || item.uploadCreatedAt || new Date(),amenCount:0,
-      createdAt:item.uploadCreatedAt || new Date()
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
     });
 
     try {await clearPending();} catch(err){console.warn('임시 녹음 정리 실패:',err);}
