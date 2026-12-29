@@ -530,7 +530,7 @@ async function retryUploadRecording() {
       deviceId: getMyDeviceId(),
       duration:Math.floor(item.duration/60)+'분 '+item.duration%60+'초',recordedAt:item.recordedAt || item.uploadCreatedAt || new Date(),amenCount:0,
       createdAt:item.uploadCreatedAt || new Date(),
-      partial:!!item.partial
+      ...(item.partial ? {partial:true} : {})  // 끊긴 녹음에만 표시
     });
 
     try {await clearPending();} catch(err){console.warn('임시 녹음 정리 실패:',err);}
