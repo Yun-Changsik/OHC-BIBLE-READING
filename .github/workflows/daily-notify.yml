@@ -1,11 +1,6 @@
 name: OHC Daily Bible Notification
 
 on:
-  schedule:
-    # 기존 예약 (cron-job.org 전환이 끝나면 삭제)
-    - cron: '0 21 * * *' # 오전 6:00
-    - cron: '0 11 * * *' # 오후 8:00
-    - cron: '0 15 * * *' # 자정
   workflow_dispatch:
     inputs:
       slot:
@@ -32,5 +27,5 @@ jobs:
       - name: Run notification script
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          SCHEDULE: ${{ inputs.slot || github.event.schedule }}
+          SCHEDULE: ${{ inputs.slot }}
         run: node send-notifications.js
