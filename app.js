@@ -602,6 +602,7 @@ db.collection("readings").orderBy("createdAt", "desc").onSnapshot(function drawS
 
     const audio = document.createElement("audio");
     audio.controls = true;
+    audio.preload = 'none';  // 재생을 누를 때만 다운로드 (전송량 절약)
     audio.src = item.audioUrl;
     audio.style.cssText = "width: 100%; height: 42px;";
     card.appendChild(audio);
